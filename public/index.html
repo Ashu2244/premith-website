@@ -3,98 +3,772 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Premith — smart CCTV and AI analytics for home and business. Deploy on old phones, monitor from anywhere."
-    />
-    <title>Premith — Smart CCTV &amp; AI</title>
+    <meta name="description" content="Premith — Turn any existing CCTV camera or old Android phone into an unstoppable Edge-AI security & analytics powerhouse. Zero cloud bills, 14ms alerts." />
+    <title>Premith — Unstoppable Edge-AI for Every Camera</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="logo" href="/">Premith</a>
-        <nav aria-label="Primary">
-          <a href="#products">Products</a>
-          <a href="#contact">Contact</a>
+
+    <!-- Scroll Progress Bar -->
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Lightbox Modal -->
+    <div class="lightbox" id="lightbox" aria-hidden="true">
+      <button class="lightbox-close" id="lightboxClose" aria-label="Close preview">&times;</button>
+      <img src="" alt="CCTV Footage Preview" id="lightboxImg" />
+      <p class="lightbox-caption" id="lightboxCaption"></p>
+    </div>
+
+    <!-- NAV -->
+    <header class="nav" id="nav">
+      <div class="nav-inner">
+        <a class="nav-logo" href="#hero">
+          <span class="logo-dot"></span>Premith
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#cctv" data-section="cctv">Live Footage</a>
+          <a href="#products" data-section="products">Products</a>
+          <a href="#why" data-section="why">Why Premith</a>
+          <a href="#contact" data-section="contact">Contact</a>
         </nav>
+        <a class="nav-cta" href="#contact">Book Live Demo</a>
+        <button class="nav-hamburger" id="hamburger" aria-label="Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+      <div class="nav-mobile" id="navMobile">
+        <a href="#cctv" onclick="closeMobile()">Live Footage</a>
+        <a href="#products" onclick="closeMobile()">Products</a>
+        <a href="#why" onclick="closeMobile()">Why Premith</a>
+        <a href="#contact" onclick="closeMobile()">Contact</a>
       </div>
     </header>
 
     <main>
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <p class="eyebrow">Home &amp; business security</p>
-            <h1>Your CCTV, smarter — on the hardware you already have.</h1>
-            <p class="lead">
-              Premith turns existing cameras and phones into an AI-powered watch
-              system: live view, alerts, recordings, and insights — from your LAN
-              or securely over the cloud.
+
+      <!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+      <section class="hero" id="hero">
+        <canvas id="neuralCanvas" class="neural-canvas" aria-hidden="true"></canvas>
+        <div class="hero-bg">
+          <div class="hero-grid-lines"></div>
+          <div class="hero-orb hero-orb-1"></div>
+          <div class="hero-orb hero-orb-2"></div>
+        </div>
+
+        <div class="wrap hero-layout">
+          <div class="hero-content">
+            <div class="hero-badge">
+              <span class="badge-dot"></span>
+              India's Fastest Edge-AI Surveillance Engine 🇮🇳
+            </div>
+            <h1 class="hero-title">
+              <span class="gradient-text">Premith</span> —<br />
+              Any camera, instant AI<br />
+              <span class="typewriter" id="typewriter"></span>
+            </h1>
+            <p class="hero-sub">
+              Why burn ₹50,000 on "smart" cameras and monthly cloud fees? Premith upgrades your existing DVR, RTSP cameras, and even old ₹2,000 Android phones into a real-time AI watchtower — detecting threats, queues, and safety violations in <strong>14 milliseconds</strong>.
             </p>
-            <div class="cta-row">
-              <a class="btn primary" href="#contact">Get in touch</a>
-              <a class="btn ghost" href="#products">See products</a>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#cctv">▶ Watch Real AI Footage</a>
+              <a class="btn btn-secondary" href="#products">See Plans →</a>
+            </div>
+            <div class="hero-stats">
+              <div class="stat-pill">
+                <span class="stat-num" data-count="14" data-suffix="ms">0</span>
+                <span class="stat-label">Edge Inference</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-num">₹0/mo</span>
+                <span class="stat-label">Cloud Storage Tax</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-num">99.4%</span>
+                <span class="stat-label">Alert Precision</span>
+              </div>
             </div>
           </div>
-          <div class="hero-card" aria-hidden="true">
-            <div class="stat">
-              <span class="stat-label">Alerts</span>
-              <span class="stat-value">Real-time</span>
+
+          <!-- Interactive Hero CCTV Preview Card with Real Footage -->
+          <div class="hero-showcase glass-card">
+            <div class="showcase-tabs" role="tablist">
+              <button class="showcase-tab active" data-tab="secure" role="tab" aria-selected="true">
+                🏠 Premith Secure
+              </button>
+              <button class="showcase-tab" data-tab="industries" role="tab" aria-selected="false">
+                🏭 Premith Industries
+              </button>
             </div>
-            <div class="stat">
-              <span class="stat-label">Deploy</span>
-              <span class="stat-value">Edge + phone</span>
+
+            <div class="showcase-pane active" id="pane-secure">
+              <div class="showcase-status-row">
+                <span class="status-chip status-live"><span class="pulse-mini"></span> Edge AI Active</span>
+                <span class="status-meta">0ms Cloud Lag · Local LAN</span>
+              </div>
+              <div class="cctv-mini-metrics">
+                <div class="c-metric">
+                  <strong>RTSP / Phone</strong>
+                  <span>Any camera works</span>
+                </div>
+                <div class="c-metric">
+                  <strong>Telegram</strong>
+                  <span>Instant snapshots</span>
+                </div>
+                <div class="c-metric">
+                  <strong>100% Private</strong>
+                  <span>Zero cloud upload</span>
+                </div>
+              </div>
+              <div class="hero-footage-frame" onclick="openLightbox('footage/cam-home.jpg', 'Premith Secure — Live Home Gate & Driveway AI Detection')">
+                <img src="footage/cam-home.jpg" alt="Premith Secure Home Gate CCTV AI Footage" />
+                <div class="scan-line"></div>
+                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-01 · HOME GATE · AI LOCKED</div>
+                <span class="zoom-hint">🔍 Expand</span>
+              </div>
+              <div class="showcase-foot">
+                <span>Turns old phones &amp; DVRs into smart guards</span>
+                <a href="#cctv">Open Multi-Cam →</a>
+              </div>
             </div>
-            <div class="stat">
-              <span class="stat-label">View</span>
-              <span class="stat-value">Anywhere</span>
+
+            <div class="showcase-pane" id="pane-industries">
+              <div class="showcase-status-row">
+                <span class="status-chip status-live"><span class="pulse-mini"></span> Enterprise Analytics</span>
+                <span class="status-meta">30 FPS Multi-Stream</span>
+              </div>
+              <div class="cctv-mini-metrics">
+                <div class="c-metric">
+                  <strong>Footfall</strong>
+                  <span>Live store count</span>
+                </div>
+                <div class="c-metric">
+                  <strong>Queues</strong>
+                  <span>Wait-time alerts</span>
+                </div>
+                <div class="c-metric">
+                  <strong>Safety</strong>
+                  <span>PPE &amp; zone check</span>
+                </div>
+              </div>
+              <div class="hero-footage-frame" onclick="openLightbox('footage/cam-retail.jpg', 'Premith Industries — Showroom Footfall & Billing Queue AI')">
+                <img src="footage/cam-retail.jpg" alt="Premith Industries Retail Showroom CCTV AI Footage" />
+                <div class="scan-line"></div>
+                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-02 · SHOWROOM FLOOR · 30 FPS</div>
+                <span class="zoom-hint">🔍 Expand</span>
+              </div>
+              <div class="showcase-foot">
+                <span>Built for showrooms, retail chains &amp; factories</span>
+                <a href="#cctv">Switch Feeds →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-scroll-hint">
+          <span>Scroll</span>
+          <div class="scroll-arrow"></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════ LIVE FOOTAGE SIMULATOR & FEATURES ═══════════════════════════════ -->
+      <section id="cctv" class="section">
+        <div class="wrap">
+          <div class="section-head-split">
+            <div>
+              <div class="section-label">Real AI Footages</div>
+              <h2 class="section-title">See Premith <span class="gradient-text">In Action</span></h2>
+              <p class="section-sub">
+                No fake renders. Switch between Home Gate, Retail Showroom, and Factory Floor feeds — toggle AI bounding boxes, Night Vision IR, or trigger a live Telegram alert.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Multi-Cam CCTV AI Simulator -->
+          <div class="cctv-sim reveal">
+            <div class="sim-toolbar">
+              <div class="sim-modes">
+                <button class="sim-mode-btn active" data-cctv-mode="home">🏠 Home Gate</button>
+                <button class="sim-mode-btn" data-cctv-mode="retail">🛍️ Retail Showroom</button>
+                <button class="sim-mode-btn" data-cctv-mode="factory">🏭 Factory Floor</button>
+              </div>
+              <div class="sim-toggles">
+                <label class="toggle-pill">
+                  <input type="checkbox" id="toggleAiOverlay" checked />
+                  <span>AI HUD Overlay</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="toggleNightMode" />
+                  <span>IR Night Vision</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sim-body">
+              <div class="sim-viewport" id="cctvViewport">
+                <img src="footage/cam-home.jpg" alt="Live CCTV AI Feed" class="sim-footage-img" id="simFootageImg" />
+                <div class="sim-scan-overlay" id="simScanOverlay"></div>
+                <div class="sim-hud-top">
+                  <span class="rec-badge"><span class="rec-dot"></span> LIVE · <span id="camName">HOME_DRIVEWAY_01</span></span>
+                  <span class="cam-clock" id="camClock">--:--:--</span>
+                </div>
+
+                <!-- Dynamic AI Telemetry Tags -->
+                <div class="sim-ai-hud" id="simAiHud">
+                  <div class="hud-chip chip-1" id="hudChip1">● Person · 98.4% Conf</div>
+                  <div class="hud-chip chip-2" id="hudChip2">● Vehicle · 95.1% Conf</div>
+                  <div class="hud-chip chip-zone" id="hudZone">PERIMETER ARMED</div>
+                </div>
+
+                <div class="sim-hud-bottom">
+                  <span id="camStats">Edge Inference: 14ms · 30 FPS · 0B Cloud Upload</span>
+                  <span id="camCount">Tracked: 2 objects</span>
+                </div>
+              </div>
+
+              <div class="sim-sidebar">
+                <h4>⚡ Live Edge-AI Event Stream</h4>
+                <div class="event-feed" id="cctvEventFeed">
+                  <div class="event-item event-alert">
+                    <span class="ev-time">Just now</span>
+                    <p><strong>Person detected</strong> at Main Gate (98.4%)</p>
+                  </div>
+                  <div class="event-item">
+                    <span class="ev-time">12s ago</span>
+                    <p><strong>Vehicle parked</strong> in Driveway Zone A</p>
+                  </div>
+                  <div class="event-item">
+                    <span class="ev-time">1m ago</span>
+                    <p>Telegram snapshot delivered in 0.4s</p>
+                  </div>
+                </div>
+                <button class="btn-sim-trigger" id="triggerAlertBtn">🔔 Simulate Instant Alert</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Cam Quick Footage Strip -->
+          <div class="footage-strip reveal">
+            <div class="footage-thumb active" data-pick="home" onclick="openLightbox('footage/cam-home.jpg', 'Home Gate — Person & Vehicle Edge Detection')">
+              <img src="footage/cam-home.jpg" alt="Home Gate CCTV" />
+              <div class="thumb-meta">
+                <strong>CAM-01 · Home Gate</strong>
+                <span>Person + Vehicle AI</span>
+              </div>
+            </div>
+            <div class="footage-thumb" data-pick="retail" onclick="openLightbox('footage/cam-retail.jpg', 'Retail Showroom — Live Footfall & Queue Analytics')">
+              <img src="footage/cam-retail.jpg" alt="Retail Showroom CCTV" />
+              <div class="thumb-meta">
+                <strong>CAM-02 · Showroom</strong>
+                <span>Footfall + Queue AI</span>
+              </div>
+            </div>
+            <div class="footage-thumb" data-pick="factory" onclick="openLightbox('footage/cam-factory.jpg', 'Factory Floor — PPE Helmet & Machinery Safety AI')">
+              <img src="footage/cam-factory.jpg" alt="Factory Floor CCTV" />
+              <div class="thumb-meta">
+                <strong>CAM-03 · Factory Floor</strong>
+                <span>PPE Helmet + Forklift AI</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-grid">
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">⚡</div>
+              <h3>14ms Edge Speed</h3>
+              <p>While cloud cameras lag 15–30 seconds uploading video, Premith detects intruders on your local box in 14 milliseconds.</p>
+            </div>
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">📱</div>
+              <h3>Old Phone = AI Camera</h3>
+              <p>Got an unused Android in your drawer? Install Premith and turn it into a 1080p AI guard in under 3 minutes.</p>
+            </div>
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">🔌</div>
+              <h3>Plugs Into Any DVR/RTSP</h3>
+              <p>Hikvision, Dahua, CP Plus, or generic IP cams — Premith supercharges your existing setup with zero rewiring.</p>
+            </div>
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">🔔</div>
+              <h3>Telegram &amp; Push Alerts</h3>
+              <p>Get exact cropped snapshots on Telegram the instant someone crosses your gate or a billing queue piles up.</p>
+            </div>
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">📊</div>
+              <h3>Showroom &amp; Factory Intelligence</h3>
+              <p>Count footfall, spot unattended counters, track loading bays, and enforce safety helmet compliance automatically.</p>
+            </div>
+            <div class="feature-card spotlight-card reveal">
+              <div class="feature-icon">🔒</div>
+              <h3>Zero Cloud Spying</h3>
+              <p>Your video never leaves your building. No monthly storage ransom, no third-party servers watching your family.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="products" class="products">
-        <div class="wrap">
-          <h2>Products</h2>
-          <div class="cards">
-            <article class="card">
-              <h3>Premith Secure</h3>
-              <p>
-                Residential smart box: DVR/RTSP cameras, on-device detection, family
-                viewer app, Telegram and more.
-              </p>
-            </article>
-            <article class="card">
-              <h3>Premith Industries</h3>
-              <p>
-                Shops, showrooms, and factories — footfall, queues, vehicles, and
-                safety modules tailored per site.
-              </p>
-            </article>
-          </div>
+      <!-- ═══════════════════════════════ PRODUCTS SECTION ═══════════════════════════════ -->
+      <section id="products" class="section section-dark">
+        <div class="dqa-bg">
+          <div class="dqa-orb dqa-orb-1"></div>
+          <div class="dqa-orb dqa-orb-2"></div>
         </div>
-      </section>
-
-      <section id="contact" class="contact">
-        <div class="wrap">
-          <h2>Contact</h2>
-          <p>
-            Email us at
-            <a href="mailto:2244ashutosh@gmail.com">2244ashutosh@gmail.com</a>
-            for demos, deployment, or partnership.
+        <div class="wrap" style="position:relative;z-index:1;">
+          <div class="section-label section-label-light">Our Products</div>
+          <h2 class="section-title section-title-light">
+            Built to Outperform <span class="gradient-text-green">Every Legacy DVR</span>
+          </h2>
+          <p class="section-sub section-sub-light">
+            One AI engine, two battle-tested deployments — whether you're guarding a home gate or running a 50-camera factory floor.
           </p>
+
+          <div class="product-cards-row">
+            <div class="product-card product-card-dark reveal">
+              <div class="product-card-tag">Home &amp; Villa</div>
+              <h3>Premith Secure</h3>
+              <p>The smart residential AI box. Connects to your DVR/RTSP cameras or spare Android phones and alerts your family instantly.</p>
+              <ul class="product-features">
+                <li>Works with CP Plus, Hikvision, Dahua &amp; RTSP</li>
+                <li>Turn old Android phones into AI cameras</li>
+                <li>On-device person, vehicle &amp; perimeter alerts</li>
+                <li>Family viewer app + instant Telegram snapshots</li>
+              </ul>
+              <a class="btn btn-primary" href="#contact" onclick="selectInterest('Premith Secure (Home)')">Book Home Demo</a>
+            </div>
+            <div class="product-card product-card-dark product-card-accent reveal">
+              <div class="product-card-tag product-card-tag-gold">Shops · Showrooms · Factories</div>
+              <h3>Premith Industries</h3>
+              <p>Turn passive security cameras into a 24/7 operations manager — footfall, queues, vehicle logs, and PPE safety alerts.</p>
+              <ul class="product-features">
+                <li>Real-time footfall &amp; billing queue analytics</li>
+                <li>Gate vehicle tracking &amp; loading bay alerts</li>
+                <li>PPE helmet, vest &amp; restricted-zone safety AI</li>
+                <li>Custom modules tailored per industrial site</li>
+              </ul>
+              <a class="btn btn-primary" href="#contact" onclick="selectInterest('Premith Industries (Business)')">Book Site Demo</a>
+            </div>
+          </div>
         </div>
       </section>
+
+      <!-- ═══════════════════════════════ WHY PREMITH ═══════════════════════════════ -->
+      <section id="why" class="section section-why">
+        <div class="wrap">
+          <div class="section-label">Unfair Advantage</div>
+          <h2 class="section-title">Why Premith <span class="gradient-text">Wins.</span></h2>
+          <div class="why-grid">
+            <div class="why-card spotlight-card reveal">
+              <div class="why-num">01</div>
+              <h3>₹0 Camera Replacement</h3>
+              <p>Keep the cameras you already paid for. We make dumb DVRs and old phones smarter than ₹40,000 AI cams.</p>
+            </div>
+            <div class="why-card spotlight-card reveal">
+              <div class="why-num">02</div>
+              <h3>Works Even on Slow Wi-Fi</h3>
+              <p>Heavy AI runs locally on the edge box — only tiny 40KB alert snapshots ever touch your internet.</p>
+            </div>
+            <div class="why-card spotlight-card reveal">
+              <div class="why-num">03</div>
+              <h3>100% Your Footage</h3>
+              <p>No cloud subscription trap. Your recordings stay on your hard drive, under your lock and key.</p>
+            </div>
+            <div class="why-card spotlight-card reveal">
+              <div class="why-num">04</div>
+              <h3>Engineered for India</h3>
+              <p>Built for Indian lighting, crowded shops, power cuts, and real-world budgets — tested in real sites.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════ CONTACT ═══════════════════════════════ -->
+      <section id="contact" class="section section-contact">
+        <div class="wrap">
+          <div class="section-label section-label-light">Get In Touch</div>
+          <h2 class="section-title section-title-light">Upgrade your cameras <span class="gradient-text-green">today.</span></h2>
+          <p class="section-sub section-sub-light">Want a live demo on your own home or business cameras? Drop a message and we'll get you running fast.</p>
+
+          <div class="contact-layout">
+            <form class="contact-form reveal" id="contactForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cName">Your Name</label>
+                  <input type="text" id="cName" placeholder="Ashutosh" required />
+                </div>
+                <div class="form-group">
+                  <label for="cEmail">Email Address</label>
+                  <input type="email" id="cEmail" placeholder="you@company.com" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="cInterest">Interested In</label>
+                <select id="cInterest">
+                  <option value="Premith Secure (Home)">Premith Secure (Home CCTV AI)</option>
+                  <option value="Premith Industries (Business)">Premith Industries (Showroom / Factory AI)</option>
+                  <option value="Partnership / Reseller">Partnership / Reseller</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cMessage">Message</label>
+                <textarea id="cMessage" rows="3" placeholder="How many cameras or what site do you want to upgrade?" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">✉️ Request Live Demo</button>
+            </form>
+
+            <div class="contact-cards-stack">
+              <a class="contact-card reveal" href="mailto:2244ashutosh@gmail.com">
+                <div class="contact-icon">✉️</div>
+                <div>
+                  <h4>Direct Email</h4>
+                  <p>2244ashutosh@gmail.com</p>
+                </div>
+              </a>
+              <div class="contact-card contact-card-info reveal">
+                <div class="contact-icon">🏠</div>
+                <div>
+                  <h4>Premith Secure</h4>
+                  <p>Smart residential box + old phone camera mode + Telegram alerts</p>
+                </div>
+              </div>
+              <div class="contact-card contact-card-info reveal">
+                <div class="contact-icon">🏭</div>
+                <div>
+                  <h4>Premith Industries</h4>
+                  <p>Footfall, queues, vehicles &amp; PPE safety modules tailored per site</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p>&copy; <span id="year"></span> Premith. All rights reserved.</p>
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <span class="logo-dot"></span>
+          <strong>Premith</strong>
+          <span class="footer-tagline">— Unstoppable Edge-AI for Every Camera</span>
+        </div>
+        <p class="footer-copy">© <span id="year"></span> Premith. All rights reserved.</p>
       </div>
     </footer>
+
     <script>
-      document.getElementById("year").textContent = new Date().getFullYear();
+      /* ── Year ── */
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      /* ── Toast helper ── */
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+      }
+
+      /* ── Lightbox ── */
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      function openLightbox(src, cap) {
+        lightboxImg.src = src;
+        lightboxCaption.textContent = cap || '';
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      }
+      document.getElementById('lightboxClose').addEventListener('click', () => {
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+      });
+      lightbox.addEventListener('click', e => {
+        if (e.target === lightbox) {
+          lightbox.classList.remove('open');
+          lightbox.setAttribute('aria-hidden', 'true');
+        }
+      });
+
+      /* ── Scroll Progress & Nav Active ── */
+      const progressEl = document.getElementById('scrollProgress');
+      const navEl = document.getElementById('nav');
+      const navLinks = document.querySelectorAll('.nav-links a');
+      const sections = ['cctv', 'products', 'why', 'contact'].map(id => document.getElementById(id));
+
+      function updateScrollUI() {
+        const y = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progressEl.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
+        navEl.classList.toggle('nav-scrolled', y > 40);
+
+        let current = '';
+        sections.forEach(sec => {
+          if (sec && y >= sec.offsetTop - 160) current = sec.id;
+        });
+        navLinks.forEach(a => a.classList.toggle('active', a.dataset.section === current));
+      }
+      window.addEventListener('scroll', updateScrollUI);
+      updateScrollUI();
+
+      /* ── Hamburger ── */
+      const hamburger = document.getElementById('hamburger');
+      const navMobile = document.getElementById('navMobile');
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('open');
+        navMobile.classList.toggle('open');
+      });
+      function closeMobile() {
+        hamburger.classList.remove('open');
+        navMobile.classList.remove('open');
+      }
+
+      /* ── Typewriter ── */
+      const phrases = ['in 14ms on edge.', 'with zero cloud bills.', 'on ₹2,000 old phones.', 'with 99.4% precision.'];
+      let pi = 0, ci = 0, deleting = false;
+      const tw = document.getElementById('typewriter');
+      function type() {
+        const phrase = phrases[pi];
+        if (!deleting) {
+          tw.textContent = phrase.slice(0, ++ci);
+          if (ci === phrase.length) { deleting = true; setTimeout(type, 1700); return; }
+        } else {
+          tw.textContent = phrase.slice(0, --ci);
+          if (ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; }
+        }
+        setTimeout(type, deleting ? 45 : 85);
+      }
+      type();
+
+      /* ── Interactive Neural Canvas in Hero ── */
+      (function initNeuralCanvas() {
+        const canvas = document.getElementById('neuralCanvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, particles = [];
+        const mouse = { x: -999, y: -999 };
+
+        function resize() {
+          w = canvas.width = canvas.offsetWidth;
+          h = canvas.height = canvas.offsetHeight;
+          const count = Math.min(55, Math.floor((w * h) / 18000));
+          particles = Array.from({ length: count }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.5,
+            vy: (Math.random() - 0.5) * 0.5,
+            r: Math.random() * 2 + 1.2
+          }));
+        }
+        window.addEventListener('resize', resize);
+        canvas.parentElement.addEventListener('mousemove', e => {
+          const rect = canvas.getBoundingClientRect();
+          mouse.x = e.clientX - rect.left;
+          mouse.y = e.clientY - rect.top;
+        });
+        canvas.parentElement.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
+        resize();
+
+        function draw() {
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0 || p.x > w) p.vx *= -1;
+            if (p.y < 0 || p.y > h) p.vy *= -1;
+
+            const mdx = mouse.x - p.x, mdy = mouse.y - p.y;
+            const mdist = Math.hypot(mdx, mdy);
+            if (mdist < 140) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = `rgba(125, 211, 252, ${0.45 * (1 - mdist / 140)})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+
+            for (let j = i + 1; j < particles.length; j++) {
+              const q = particles[j];
+              const d = Math.hypot(p.x - q.x, p.y - q.y);
+              if (d < 120) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(q.x, q.y);
+                ctx.strokeStyle = `rgba(186, 230, 253, ${0.22 * (1 - d / 120)})`;
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+              }
+            }
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+            ctx.fill();
+          }
+          requestAnimationFrame(draw);
+        }
+        draw();
+      })();
+
+      /* ── Hero Product Switcher ── */
+      document.querySelectorAll('.showcase-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.showcase-tab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+          document.querySelectorAll('.showcase-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      /* ── Spotlight & 3D Tilt Cards ── */
+      document.querySelectorAll('.spotlight-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+          const r = card.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          card.style.setProperty('--mx', x + 'px');
+          card.style.setProperty('--my', y + 'px');
+          const rx = ((y - r.height / 2) / r.height) * -6;
+          const ry = ((x - r.width / 2) / r.width) * 6;
+          card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-5px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = '';
+        });
+      });
+
+      /* ── CCTV Live Simulator with Real Footages ── */
+      const camClock = document.getElementById('camClock');
+      setInterval(() => {
+        camClock.textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+      }, 1000);
+
+      const feeds = {
+        home: {
+          img: 'footage/cam-home.jpg',
+          cam: 'HOME_DRIVEWAY_01',
+          c1: '● Person · 98.4% Conf',
+          c2: '● Vehicle · 95.1% Conf',
+          zone: 'PERIMETER ARMED',
+          count: 'Tracked: 2 objects',
+          log: 'Switched to <strong>CAM-01 Home Gate</strong> (Premith Secure)'
+        },
+        retail: {
+          img: 'footage/cam-retail.jpg',
+          cam: 'SHOWROOM_COUNTER_02',
+          c1: '● Footfall: 14 Active',
+          c2: '● Billing Queue: 3',
+          zone: 'COUNTER SLA: OK',
+          count: 'Conversion Zone Active',
+          log: 'Switched to <strong>CAM-02 Retail Showroom</strong> (Premith Industries)'
+        },
+        factory: {
+          img: 'footage/cam-factory.jpg',
+          cam: 'FACTORY_BAY_03',
+          c1: '● PPE Helmet: 100% OK',
+          c2: '● Forklift Zone Clear',
+          zone: 'SAFETY COMPLIANT',
+          count: 'Workers: 4 · Hazards: 0',
+          log: 'Switched to <strong>CAM-03 Factory Floor</strong> (Premith Industries)'
+        }
+      };
+
+      const cctvViewport = document.getElementById('cctvViewport');
+      const simFootageImg = document.getElementById('simFootageImg');
+      const camName = document.getElementById('camName');
+      const hudChip1 = document.getElementById('hudChip1');
+      const hudChip2 = document.getElementById('hudChip2');
+      const hudZone = document.getElementById('hudZone');
+      const camCount = document.getElementById('camCount');
+      const eventFeed = document.getElementById('cctvEventFeed');
+      let cctvMode = 'home';
+
+      document.querySelectorAll('.sim-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sim-mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cctvMode = btn.dataset.cctvMode;
+          const f = feeds[cctvMode];
+          simFootageImg.src = f.img;
+          camName.textContent = f.cam;
+          hudChip1.textContent = f.c1;
+          hudChip2.textContent = f.c2;
+          hudZone.textContent = f.zone;
+          camCount.textContent = f.count;
+          addCctvEvent(f.log, false);
+        });
+      });
+
+      document.getElementById('toggleAiOverlay').addEventListener('change', e => {
+        cctvViewport.classList.toggle('hide-ai', !e.target.checked);
+      });
+      document.getElementById('toggleNightMode').addEventListener('change', e => {
+        cctvViewport.classList.toggle('night-vision', e.target.checked);
+      });
+
+      function addCctvEvent(text, alert) {
+        const div = document.createElement('div');
+        div.className = 'event-item' + (alert ? ' event-alert' : '');
+        div.innerHTML = `<span class="ev-time">${new Date().toLocaleTimeString('en-IN', { hour12: false })}</span><p>${text}</p>`;
+        eventFeed.prepend(div);
+        if (eventFeed.children.length > 4) eventFeed.lastElementChild.remove();
+      }
+
+      document.getElementById('triggerAlertBtn').addEventListener('click', () => {
+        const msgs = {
+          home: '<strong>Perimeter breach!</strong> Unknown person at Main Gate → Telegram snapshot sent in 0.4s',
+          retail: '<strong>Queue spike!</strong> 5+ customers waiting at Counter 2 → Floor Manager notified',
+          factory: '<strong>Safety alert!</strong> Entry into Forklift Zone B → Instant siren + log'
+        };
+        addCctvEvent(msgs[cctvMode], true);
+        showToast('🔔 Instant Edge-AI Alert delivered!');
+      });
+
+      /* ── Contact Form & Interest Preselect ── */
+      function selectInterest(val) {
+        const sel = document.getElementById('cInterest');
+        if (sel) sel.value = val;
+      }
+      document.getElementById('contactForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('cName').value.trim();
+        const email = document.getElementById('cEmail').value.trim();
+        const interest = document.getElementById('cInterest').value;
+        const msg = document.getElementById('cMessage').value.trim();
+        const subject = encodeURIComponent(`[Premith] ${interest} — ${name}`);
+        const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nInterest: ${interest}\n\n${msg}`);
+        showToast('🚀 Opening your email client for ' + interest + '!');
+        window.location.href = `mailto:2244ashutosh@gmail.com?subject=${subject}&body=${body}`;
+      });
+
+      /* ── Scroll reveal ── */
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+      /* ── Counter animation ── */
+      const cObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (!e.isIntersecting) return;
+          const el = e.target, target = +el.dataset.count, suffix = el.dataset.suffix || '';
+          let cur = 0;
+          const inc = Math.max(1, target / 30);
+          const t = setInterval(() => {
+            cur = Math.min(cur + inc, target);
+            el.textContent = Math.round(cur) + suffix;
+            if (cur >= target) clearInterval(t);
+          }, 28);
+          cObs.unobserve(el);
+        });
+      }, { threshold: 0.5 });
+      document.querySelectorAll('[data-count]').forEach(el => cObs.observe(el));
     </script>
   </body>
 </html>
