@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="pm-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="55%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="pm-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <filter id="pm-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Rounded Shield / App Tile -->
+  <rect x="6" y="6" width="88" height="88" rx="22" fill="#012A4A" stroke="url(#pm-bg)" stroke-width="3.5" />
+
+  <!-- Subtle Camera Corner Brackets -->
+  <path d="M22 32 V22 H32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+  <path d="M68 22 H78 V32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+  <path d="M22 68 V78 H32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+  <path d="M68 78 H78 V68" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+
+  <!-- Stylised 'P' + AI Camera Lens Ring -->
+  <path d="M37 70 V32 H54 C64 32 70 38 70 47 C70 56 64 62 54 62 H43" stroke="url(#pm-ring)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- AI Neural Iris Core -->
+  <circle cx="53" cy="47" r="6" fill="#22D3EE" filter="url(#pm-glow)" />
+  <circle cx="53" cy="47" r="2.6" fill="#FFFFFF" />
+</svg>

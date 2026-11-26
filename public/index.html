@@ -3,8 +3,93 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Premith — Turn any existing CCTV camera or old Android phone into an unstoppable Edge-AI security & analytics powerhouse. Zero cloud bills, 14ms alerts." />
-    <title>Premith — Unstoppable Edge-AI for Every Camera</title>
+    <title>Premith Digital Innovation — Smart CCTV &amp; Edge-AI Surveillance India</title>
+    <meta name="description" content="Premith Digital Innovation turns existing DVR/RTSP CCTV cameras and old Android phones into an unstoppable Edge-AI security &amp; analytics powerhouse. 14ms local alerts, ₹0 cloud fees, Telegram snapshots." />
+    <meta name="keywords" content="Premith Digital Innovation, Smart CCTV AI India, Edge AI CCTV, Old Phone Security Camera, RTSP AI Analytics, DVR AI Upgrade, Premith Secure, Premith Industries, Footfall Counter CCTV, PPE Detection India, Telegram CCTV Alerts" />
+    <meta name="author" content="Premith Digital Innovation" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0369a1" />
+    <link rel="canonical" href="https://premith.in/" />
+
+    <!-- Open Graph / WhatsApp / LinkedIn / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Premith Digital Innovation" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://premith.in/" />
+    <meta property="og:title" content="Premith Digital Innovation — Turn Any CCTV Into an Unstoppable AI Brain" />
+    <meta property="og:description" content="Zero new cameras. Zero cloud bills. 14ms Edge-AI person, vehicle, footfall &amp; safety detection on your existing DVR or old Android phone." />
+    <meta property="og:image" content="https://premith.in/footage/cam-home.jpg" />
+    <meta property="og:image:alt" content="Premith Digital Innovation Edge-AI CCTV Detection" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Premith Digital Innovation — Smart CCTV &amp; Edge-AI" />
+    <meta name="twitter:description" content="Upgrade existing CCTV &amp; old phones with 14ms Edge-AI detection, Telegram alerts, and zero cloud fees." />
+    <meta name="twitter:image" content="https://premith.in/footage/cam-home.jpg" />
+
+    <!-- Icons & Manifest -->
+    <link rel="icon" type="image/svg+xml" href="premith-icon.svg" />
+    <link rel="apple-touch-icon" href="premith-icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+
+    <!-- JSON-LD Structured Data for Google Rich Results -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Premith Digital Innovation",
+            "url": "https://premith.in/",
+            "logo": "https://premith.in/premith-icon.svg",
+            "email": "2244ashutosh@gmail.com",
+            "areaServed": "IN",
+            "description": "Edge-AI surveillance and analytics for homes, retail showrooms, and factories."
+          },
+          {
+            "@type": "Product",
+            "name": "Premith Secure",
+            "brand": { "@type": "Brand", "name": "Premith Digital Innovation" },
+            "description": "Residential Edge-AI box supporting DVR/RTSP cameras and old Android phones with 14ms local alerts and Telegram snapshots."
+          },
+          {
+            "@type": "Product",
+            "name": "Premith Industries",
+            "brand": { "@type": "Brand", "name": "Premith Digital Innovation" },
+            "description": "Enterprise CCTV AI analytics for shops, showrooms, and factories: footfall counting, queue monitoring, vehicle tracking, and PPE safety compliance."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Do I need to buy new CCTV cameras for Premith?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Premith works with your existing DVR/NVR, RTSP IP cameras (Hikvision, Dahua, CP Plus), and even old Android phones."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Premith upload my CCTV video to the cloud?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. All AI detection runs locally on your premises in 14ms. Your video stays 100% private on your own hardware."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How fast do Telegram alerts arrive?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Edge inference runs in 14ms and delivers cropped snapshot alerts to Telegram or the family app within a second."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -21,15 +106,16 @@
     <!-- Lightbox Modal -->
     <div class="lightbox" id="lightbox" aria-hidden="true">
       <button class="lightbox-close" id="lightboxClose" aria-label="Close preview">&times;</button>
-      <img src="" alt="CCTV Footage Preview" id="lightboxImg" />
+      <video id="lightboxVideo" autoplay loop muted playsinline controls style="display:none;"></video>
+      <img src="" alt="CCTV Footage Preview" id="lightboxImg" style="display:none;" />
       <p class="lightbox-caption" id="lightboxCaption"></p>
     </div>
 
     <!-- NAV -->
     <header class="nav" id="nav">
       <div class="nav-inner">
-        <a class="nav-logo" href="#hero">
-          <span class="logo-dot"></span>Premith
+        <a class="nav-logo" href="#hero" aria-label="Premith Digital Innovation">
+          <img src="premith-logo.svg" alt="Premith Digital Innovation" class="nav-logo-img" />
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="#cctv" data-section="cctv">Live Footage</a>
@@ -65,7 +151,7 @@
           <div class="hero-content">
             <div class="hero-badge">
               <span class="badge-dot"></span>
-              India's Fastest Edge-AI Surveillance Engine 🇮🇳
+              Premith Digital Innovation · Edge-AI Surveillance 🇮🇳
             </div>
             <h1 class="hero-title">
               <span class="gradient-text">Premith</span> —<br />
@@ -125,10 +211,11 @@
                   <span>Zero cloud upload</span>
                 </div>
               </div>
-              <div class="hero-footage-frame" onclick="openLightbox('footage/cam-home.jpg', 'Premith Secure — Live Home Gate & Driveway AI Detection')">
-                <img src="footage/cam-home.jpg" alt="Premith Secure Home Gate CCTV AI Footage" />
-                <div class="scan-line"></div>
-                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-01 · HOME GATE · AI LOCKED</div>
+              <div class="hero-footage-frame" onclick="openVideoLightbox('footage/cam-home.webm', 'Premith Secure — Live Home Gate & Driveway AI Video')">
+                <video autoplay loop muted playsinline poster="footage/cam-home.jpg">
+                  <source src="footage/cam-home.webm" type="video/webm" />
+                </video>
+                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-01 · HOME GATE · LIVE VIDEO</div>
                 <span class="zoom-hint">🔍 Expand</span>
               </div>
               <div class="showcase-foot">
@@ -156,10 +243,11 @@
                   <span>PPE &amp; zone check</span>
                 </div>
               </div>
-              <div class="hero-footage-frame" onclick="openLightbox('footage/cam-retail.jpg', 'Premith Industries — Showroom Footfall & Billing Queue AI')">
-                <img src="footage/cam-retail.jpg" alt="Premith Industries Retail Showroom CCTV AI Footage" />
-                <div class="scan-line"></div>
-                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-02 · SHOWROOM FLOOR · 30 FPS</div>
+              <div class="hero-footage-frame" onclick="openVideoLightbox('footage/cam-retail.webm', 'Premith Industries — Showroom Footfall & Billing Queue AI Video')">
+                <video autoplay loop muted playsinline poster="footage/cam-retail.jpg">
+                  <source src="footage/cam-retail.webm" type="video/webm" />
+                </video>
+                <div class="mini-cam-hud"><span class="rec-dot"></span> CAM-02 · SHOWROOM FLOOR · 24 FPS</div>
                 <span class="zoom-hint">🔍 Expand</span>
               </div>
               <div class="showcase-foot">
@@ -211,7 +299,9 @@
 
             <div class="sim-body">
               <div class="sim-viewport" id="cctvViewport">
-                <img src="footage/cam-home.jpg" alt="Live CCTV AI Feed" class="sim-footage-img" id="simFootageImg" />
+                <video autoplay loop muted playsinline poster="footage/cam-home.jpg" class="sim-footage-img" id="simFootageVideo">
+                  <source src="footage/cam-home.webm" type="video/webm" />
+                </video>
                 <div class="sim-scan-overlay" id="simScanOverlay"></div>
                 <div class="sim-hud-top">
                   <span class="rec-badge"><span class="rec-dot"></span> LIVE · <span id="camName">HOME_DRIVEWAY_01</span></span>
@@ -254,25 +344,31 @@
 
           <!-- 3-Cam Quick Footage Strip -->
           <div class="footage-strip reveal">
-            <div class="footage-thumb active" data-pick="home" onclick="openLightbox('footage/cam-home.jpg', 'Home Gate — Person & Vehicle Edge Detection')">
-              <img src="footage/cam-home.jpg" alt="Home Gate CCTV" />
+            <div class="footage-thumb active" data-pick="home" onclick="openVideoLightbox('footage/cam-home.webm', 'Home Gate — Person & Vehicle Edge Detection Video')">
+              <video autoplay loop muted playsinline poster="footage/cam-home.jpg">
+                <source src="footage/cam-home.webm" type="video/webm" />
+              </video>
               <div class="thumb-meta">
                 <strong>CAM-01 · Home Gate</strong>
-                <span>Person + Vehicle AI</span>
+                <span>▶ Live Video · Person + Vehicle</span>
               </div>
             </div>
-            <div class="footage-thumb" data-pick="retail" onclick="openLightbox('footage/cam-retail.jpg', 'Retail Showroom — Live Footfall & Queue Analytics')">
-              <img src="footage/cam-retail.jpg" alt="Retail Showroom CCTV" />
+            <div class="footage-thumb" data-pick="retail" onclick="openVideoLightbox('footage/cam-retail.webm', 'Retail Showroom — Live Footfall & Queue Analytics Video')">
+              <video autoplay loop muted playsinline poster="footage/cam-retail.jpg">
+                <source src="footage/cam-retail.webm" type="video/webm" />
+              </video>
               <div class="thumb-meta">
                 <strong>CAM-02 · Showroom</strong>
-                <span>Footfall + Queue AI</span>
+                <span>▶ Live Video · Footfall + Queue</span>
               </div>
             </div>
-            <div class="footage-thumb" data-pick="factory" onclick="openLightbox('footage/cam-factory.jpg', 'Factory Floor — PPE Helmet & Machinery Safety AI')">
-              <img src="footage/cam-factory.jpg" alt="Factory Floor CCTV" />
+            <div class="footage-thumb" data-pick="factory" onclick="openVideoLightbox('footage/cam-factory.webm', 'Factory Floor — PPE Helmet & Machinery Safety Video')">
+              <video autoplay loop muted playsinline poster="footage/cam-factory.jpg">
+                <source src="footage/cam-factory.webm" type="video/webm" />
+              </video>
               <div class="thumb-meta">
                 <strong>CAM-03 · Factory Floor</strong>
-                <span>PPE Helmet + Forklift AI</span>
+                <span>▶ Live Video · PPE + Forklift</span>
               </div>
             </div>
           </div>
@@ -386,6 +482,28 @@
         </div>
       </section>
 
+      <!-- ═══════════════════════════════ FAQ (SEO + CLARITY) ═══════════════════════════════ -->
+      <section id="faq" class="section">
+        <div class="wrap">
+          <div class="section-label">FAQ</div>
+          <h2 class="section-title">Quick <span class="gradient-text">Answers.</span></h2>
+          <div class="faq-list">
+            <details class="faq-item reveal" open>
+              <summary>Do I need to buy new CCTV cameras for Premith?</summary>
+              <p>No. Premith plugs into your existing DVR/NVR, RTSP IP cameras (Hikvision, Dahua, CP Plus), and even turns old Android phones into AI cameras.</p>
+            </details>
+            <details class="faq-item reveal">
+              <summary>Does Premith upload my CCTV video to the cloud?</summary>
+              <p>Never. All AI detection runs locally on your premises in 14ms. Your video stays 100% private on your own hardware with zero monthly storage bills.</p>
+            </details>
+            <details class="faq-item reveal">
+              <summary>How fast do Telegram alerts arrive?</summary>
+              <p>Edge inference runs in 14ms and sends cropped alert snapshots directly to your Telegram or family viewer app within a second.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
       <!-- ═══════════════════════════════ CONTACT ═══════════════════════════════ -->
       <section id="contact" class="section section-contact">
         <div class="wrap">
@@ -452,11 +570,11 @@
     <footer class="footer">
       <div class="wrap footer-inner">
         <div class="footer-brand">
-          <span class="logo-dot"></span>
-          <strong>Premith</strong>
+          <img src="premith-icon.svg" alt="Premith Digital Innovation" class="footer-logo-img" />
+          <strong>Premith Digital Innovation</strong>
           <span class="footer-tagline">— Unstoppable Edge-AI for Every Camera</span>
         </div>
-        <p class="footer-copy">© <span id="year"></span> Premith. All rights reserved.</p>
+        <p class="footer-copy">© <span id="year"></span> Premith Digital Innovation. All rights reserved.</p>
       </div>
     </footer>
 
@@ -474,25 +592,37 @@
         toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
       }
 
-      /* ── Lightbox ── */
+      /* ── Lightbox (Video + Image) ── */
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxVideo = document.getElementById('lightboxVideo');
       const lightboxCaption = document.getElementById('lightboxCaption');
       function openLightbox(src, cap) {
+        lightboxVideo.pause();
+        lightboxVideo.style.display = 'none';
+        lightboxImg.style.display = 'block';
         lightboxImg.src = src;
         lightboxCaption.textContent = cap || '';
         lightbox.classList.add('open');
         lightbox.setAttribute('aria-hidden', 'false');
       }
-      document.getElementById('lightboxClose').addEventListener('click', () => {
+      function openVideoLightbox(src, cap) {
+        lightboxImg.style.display = 'none';
+        lightboxVideo.style.display = 'block';
+        lightboxVideo.src = src;
+        lightboxVideo.play().catch(() => {});
+        lightboxCaption.textContent = cap || '';
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      }
+      function closeLightbox() {
         lightbox.classList.remove('open');
         lightbox.setAttribute('aria-hidden', 'true');
-      });
+        lightboxVideo.pause();
+      }
+      document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
       lightbox.addEventListener('click', e => {
-        if (e.target === lightbox) {
-          lightbox.classList.remove('open');
-          lightbox.setAttribute('aria-hidden', 'true');
-        }
+        if (e.target === lightbox) closeLightbox();
       });
 
       /* ── Scroll Progress & Nav Active ── */
@@ -651,7 +781,8 @@
 
       const feeds = {
         home: {
-          img: 'footage/cam-home.jpg',
+          video: 'footage/cam-home.webm',
+          poster: 'footage/cam-home.jpg',
           cam: 'HOME_DRIVEWAY_01',
           c1: '● Person · 98.4% Conf',
           c2: '● Vehicle · 95.1% Conf',
@@ -660,7 +791,8 @@
           log: 'Switched to <strong>CAM-01 Home Gate</strong> (Premith Secure)'
         },
         retail: {
-          img: 'footage/cam-retail.jpg',
+          video: 'footage/cam-retail.webm',
+          poster: 'footage/cam-retail.jpg',
           cam: 'SHOWROOM_COUNTER_02',
           c1: '● Footfall: 14 Active',
           c2: '● Billing Queue: 3',
@@ -669,7 +801,8 @@
           log: 'Switched to <strong>CAM-02 Retail Showroom</strong> (Premith Industries)'
         },
         factory: {
-          img: 'footage/cam-factory.jpg',
+          video: 'footage/cam-factory.webm',
+          poster: 'footage/cam-factory.jpg',
           cam: 'FACTORY_BAY_03',
           c1: '● PPE Helmet: 100% OK',
           c2: '● Forklift Zone Clear',
@@ -680,7 +813,7 @@
       };
 
       const cctvViewport = document.getElementById('cctvViewport');
-      const simFootageImg = document.getElementById('simFootageImg');
+      const simFootageVideo = document.getElementById('simFootageVideo');
       const camName = document.getElementById('camName');
       const hudChip1 = document.getElementById('hudChip1');
       const hudChip2 = document.getElementById('hudChip2');
@@ -695,7 +828,10 @@
           btn.classList.add('active');
           cctvMode = btn.dataset.cctvMode;
           const f = feeds[cctvMode];
-          simFootageImg.src = f.img;
+          simFootageVideo.poster = f.poster;
+          simFootageVideo.src = f.video;
+          simFootageVideo.load();
+          simFootageVideo.play().catch(() => {});
           camName.textContent = f.cam;
           hudChip1.textContent = f.c1;
           hudChip2.textContent = f.c2;
@@ -741,7 +877,7 @@
         const email = document.getElementById('cEmail').value.trim();
         const interest = document.getElementById('cInterest').value;
         const msg = document.getElementById('cMessage').value.trim();
-        const subject = encodeURIComponent(`[Premith] ${interest} — ${name}`);
+        const subject = encodeURIComponent(`[Premith Digital Innovation] ${interest} — ${name}`);
         const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nInterest: ${interest}\n\n${msg}`);
         showToast('🚀 Opening your email client for ' + interest + '!');
         window.location.href = `mailto:2244ashutosh@gmail.com?subject=${subject}&body=${body}`;

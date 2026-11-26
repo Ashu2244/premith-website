@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 72" fill="none">
+  <defs>
+    <linearGradient id="pml-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="55%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="pml-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(4, 6) scale(0.6)">
+    <rect x="6" y="6" width="88" height="88" rx="22" fill="#012A4A" stroke="url(#pml-bg)" stroke-width="3.5" />
+    <path d="M22 32 V22 H32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+    <path d="M68 22 H78 V32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+    <path d="M22 68 V78 H32" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+    <path d="M68 78 H78 V68" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+    <path d="M37 70 V32 H54 C64 32 70 38 70 47 C70 56 64 62 54 62 H43" stroke="url(#pml-ring)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="53" cy="47" r="6" fill="#22D3EE" />
+    <circle cx="53" cy="47" r="2.6" fill="#FFFFFF" />
+  </g>
+
+  <text x="74" y="37" font-family="'Inter', system-ui, sans-serif" font-size="26" font-weight="800" fill="#FFFFFF" letter-spacing="0.06em">PREMITH</text>
+  <text x="75" y="54" font-family="'Inter', system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#7DD3FC" letter-spacing="0.18em">DIGITAL INNOVATION</text>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "name": "Premith Digital Innovation",
+  "short_name": "Premith",
+  "description": "Smart CCTV & Edge-AI Analytics for homes, shops, showrooms, and factories.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#014675",
+  "theme_color": "#0369a1",
+  "icons": [
+    {
+      "src": "/premith-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
