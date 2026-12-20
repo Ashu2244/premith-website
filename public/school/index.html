@@ -7,10 +7,14 @@
   <meta name="description" content="Premith School runs gate counts, class strength, teacher desk, corridor, and playground alerts on the school PC. Video stays on site." />
   <link rel="canonical" href="https://premith.in/school/" />
   <link rel="icon" type="image/svg+xml" href="../premith-icon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="school.css?v=2" />
+  <link rel="preload" as="image" href="footage/gate.jpg" />
+  <link rel="preload" as="image" href="footage/class.jpg" />
+  <link rel="preload" as="image" href="footage/corridor.jpg" />
+  <link rel="preload" as="image" href="footage/playground.jpg" />
+  <link rel="preload" as="font" href="fonts/outfit-latin.woff2" type="font/woff2" crossorigin />
+  <link rel="preload" as="font" href="fonts/fraunces-latin.woff2" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="fonts.css?v=1" />
+  <link rel="stylesheet" href="school.css?v=6" />
 </head>
 <body>
   <div id="toast" class="toast" hidden></div>
@@ -35,12 +39,22 @@
           <button type="button" class="btn primary" data-open="live">Open live dashboard</button>
           <button type="button" class="btn ghost" data-open="alerts">Review alerts</button>
         </div>
-        <p class="meta" id="landMeta">Loading real school scenes…</p>
+        <p class="meta" id="landMeta">Showing first frames while feeds buffer…</p>
       </div>
-      <div class="wall" id="landWall"></div>
+      <div class="wall" id="landWall">
+        <figure data-cam="gate" tabindex="0" role="button" aria-label="Focus Main Gate"><img src="footage/gate.jpg" alt="Main Gate preview" /><canvas id="land-gate"></canvas><span class="feed-status" id="st-land-gate">Buffering feed...</span><figcaption>Main Gate</figcaption></figure>
+        <figure data-cam="class" tabindex="0" role="button" aria-label="Focus Class 1"><img src="footage/class.jpg" alt="Class 1 preview" /><canvas id="land-class"></canvas><span class="feed-status" id="st-land-class">Buffering feed...</span><figcaption>Class 1</figcaption></figure>
+        <figure data-cam="corridor" tabindex="0" role="button" aria-label="Focus Corridor"><img src="footage/corridor.jpg" alt="Corridor preview" /><canvas id="land-corridor"></canvas><span class="feed-status" id="st-land-corridor">Buffering feed...</span><figcaption>Corridor</figcaption></figure>
+        <figure data-cam="playground" tabindex="0" role="button" aria-label="Focus Playground"><img src="footage/playground.jpg" alt="Playground preview" /><canvas id="land-playground"></canvas><span class="feed-status" id="st-land-playground">Buffering feed...</span><figcaption>Playground</figcaption></figure>
+      </div>
     </main>
 
-    <section class="kpis" id="landKpis"></section>
+    <section class="kpis" id="landKpis">
+      <div class="kpi"><span>Gate in</span><b>0</b></div>
+      <div class="kpi"><span>Gate out</span><b>0</b></div>
+      <div class="kpi"><span>Class now</span><b>0</b></div>
+      <div class="kpi"><span>Cameras live</span><b>0</b></div>
+    </section>
 
     <section class="cards">
       <article>
@@ -130,7 +144,32 @@
           <button type="button" id="btnEnhance">Enhance on</button>
           <span class="hint">Click a camera to focus. Snapshot saves a still in this browser.</span>
         </div>
-        <div id="camGrid" class="grid"></div>
+        <div id="camGrid" class="grid">
+          <article class="cam" data-cam="gate" tabindex="0" role="button" aria-label="Focus Main Gate">
+            <img src="footage/gate.jpg" alt="" />
+            <canvas id="live-gate"></canvas>
+            <span class="feed-status" id="st-live-gate">Buffering feed...</span>
+            <div class="meta"><strong>Main Gate</strong><span class="cam-meta">Buffering feed...</span></div>
+          </article>
+          <article class="cam" data-cam="class" tabindex="0" role="button" aria-label="Focus Class 1">
+            <img src="footage/class.jpg" alt="" />
+            <canvas id="live-class"></canvas>
+            <span class="feed-status" id="st-live-class">Buffering feed...</span>
+            <div class="meta"><strong>Class 1</strong><span class="cam-meta">Buffering feed...</span></div>
+          </article>
+          <article class="cam" data-cam="corridor" tabindex="0" role="button" aria-label="Focus Corridor">
+            <img src="footage/corridor.jpg" alt="" />
+            <canvas id="live-corridor"></canvas>
+            <span class="feed-status" id="st-live-corridor">Buffering feed...</span>
+            <div class="meta"><strong>Corridor</strong><span class="cam-meta">Buffering feed...</span></div>
+          </article>
+          <article class="cam" data-cam="playground" tabindex="0" role="button" aria-label="Focus Playground">
+            <img src="footage/playground.jpg" alt="" />
+            <canvas id="live-playground"></canvas>
+            <span class="feed-status" id="st-live-playground">Buffering feed...</span>
+            <div class="meta"><strong>Playground</strong><span class="cam-meta">Buffering feed...</span></div>
+          </article>
+        </div>
       </section>
 
       <section id="tab-alerts" class="tab" hidden>
@@ -204,9 +243,10 @@
         <div class="row">
           <button type="button" id="btnSnap">Snapshot</button>
           <button type="button" id="btnFull">Fullscreen</button>
-          <button type="button" id="btnCloseFocus">Close</button>
+          <button type="button" id="btnCloseFocus">Back to wall</button>
         </div>
       </div>
+      <p id="focusMeta" class="hint">Waiting for feed…</p>
       <canvas id="focusCanvas"></canvas>
     </div>
   </div>
@@ -217,11 +257,11 @@
         <h2>Alert clip</h2>
         <button type="button" id="btnCloseClip">Close</button>
       </div>
-      <video id="clipPlayer" controls playsinline></video>
+      <video id="clipPlayer" controls playsinline preload="auto"></video>
     </div>
   </div>
 
   <div id="mediaBank" class="media-bank" aria-hidden="true"></div>
-  <script type="module" src="school.js?v=4"></script>
+  <script type="module" src="school.js?v=6"></script>
 </body>
 </html>

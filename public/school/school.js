@@ -31,6 +31,8 @@ let detector = null;
 let pose = null;
 let scanIndex = 0;
 let lastScan = 0;
+let mediaStarted = false;
+const posters = {};
 
 function toast(msg) {
   const el = $("toast");
@@ -102,7 +104,44 @@ function iou(a, b) {
   return union ? inter / union : 0;
 }
 
+function loadPosters() {
+  CAMS.forEach((cam) => {
+    if (posters[cam.id]) return;
+    const img = new Image();
+    img.src = cam.poster;
+    posters[cam.id] = img;
+  });
+}
+
+function feedLabel(cam) {
+  const st = camState(cam.id);
+  const video = $(`vid-${cam.id}`);
+  if (st.health === "offline") return "Feed offline";
+  if (!video || video.readyState < 2) return "Buffering feed...";
+  if (!state.detectorReady && !state.detectorError) return "Loading AI model...";
+  if (state.detectorError) return "Live · AI unavailable";
+  const n = st.people;
+  return `${n} ${n === 1 ? "person" : "people"}`;
+}
+
+function ruleStatus(cam) {
+  const st = camState(cam.id);
+  if (cam.role === "gate") return `Gate line · in ${state.gate.in} · out ${state.gate.out}`;
+  if (cam.role === "classroom") {
+    const emptyMs = Date.now() - st.teacherSeen;
+    return emptyMs > 1500 ? "Teacher desk empty" : "Teacher desk occupied";
+  }
+  if (cam.role === "corridor") {
+    const lingering = Object.values(st.loiterSince).some((t) => Date.now() - t >= (state.fastTimers ? 15000 : 120000));
+    return lingering ? "Loitering watch · lingering" : "Corridor watch · clear";
+  }
+  if (st.lyingSince) return "Playground · possible fall posture";
+  return "Playground · upright / clear";
+}
+
 function ensureMedia() {
+  if (mediaStarted) return;
+  mediaStarted = true;
   const bank = $("mediaBank");
   CAMS.forEach((cam) => {
     if ($(`vid-${cam.id}`)) return;
@@ -111,20 +150,30 @@ function ensureMedia() {
     video.src = cam.src;
     video.poster = cam.poster;
     video.muted = true;
+    video.defaultMuted = true;
     video.loop = true;
     video.playsInline = true;
     video.autoplay = true;
-    video.crossOrigin = "anonymous";
+    video.preload = "auto";
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
     bank.appendChild(video);
-    const canvas = document.createElement("canvas");
-    canvas.id = `cv-${cam.id}`;
-    canvas.width = 854;
-    canvas.height = 480;
     camState(cam.id);
+    video.addEventListener("loadeddata", () => {
+      const st = camState(cam.id);
+      if (video.readyState >= 2) {
+        st.online = true;
+        if (st.health === "starting") st.health = state.detectorReady ? "ok" : "loading-ai";
+      }
+    });
     video.addEventListener("playing", () => {
       const st = camState(cam.id);
       st.online = true;
-      st.health = "ok";
+      st.health = state.detectorReady ? "ok" : "loading-ai";
+    });
+    video.addEventListener("waiting", () => {
+      const st = camState(cam.id);
+      if (st.online) st.health = "buffering";
     });
     video.addEventListener("error", () => {
       const st = camState(cam.id);
@@ -135,22 +184,34 @@ function ensureMedia() {
   });
 }
 
+function drawSource(cam, ctx, w, h) {
+  const video = $(`vid-${cam.id}`);
+  if (video && video.readyState >= 2) {
+    ctx.drawImage(video, 0, 0, w, h);
+    return true;
+  }
+  const poster = posters[cam.id];
+  if (poster && poster.complete && poster.naturalWidth) {
+    ctx.drawImage(poster, 0, 0, w, h);
+    return true;
+  }
+  ctx.fillStyle = "#07131c";
+  ctx.fillRect(0, 0, w, h);
+  return false;
+}
+
 function drawCam(cam, canvas) {
   const video = $(`vid-${cam.id}`);
   const st = camState(cam.id);
-  if (!canvas || !video) return;
-  const w = video.videoWidth || 854;
-  const h = video.videoHeight || 480;
+  if (!canvas) return;
+  const w = (video && video.videoWidth) || 854;
+  const h = (video && video.videoHeight) || 480;
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
   }
   const ctx = canvas.getContext("2d");
-  if (video.readyState >= 2) ctx.drawImage(video, 0, 0, w, h);
-  else {
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, w, h);
-  }
+  drawSource(cam, ctx, w, h);
   if (state.enhance) {
     ctx.save();
     ctx.globalCompositeOperation = "overlay";
@@ -181,9 +242,9 @@ function drawCam(cam, canvas) {
     ctx.fillText(`person ${d.score.toFixed(2)}`, d.x, Math.max(16, d.y - 6));
   });
   ctx.fillStyle = "rgba(7,19,28,0.72)";
-  ctx.fillRect(8, 8, 168, 28);
+  ctx.fillRect(8, 8, 230, 28);
   ctx.fillStyle = "#f4efe4";
-  ctx.fillText(`${st.people} people · ${st.health}`, 16, 28);
+  ctx.fillText(feedLabel(cam), 16, 28);
 }
 
 function snapshotOf(camId) {
@@ -191,6 +252,29 @@ function snapshotOf(camId) {
   const cam = CAMS.find((c) => c.id === camId);
   drawCam(cam, canvas);
   return canvas.toDataURL("image/jpeg", 0.72);
+}
+
+function snapshotPng(camId) {
+  const canvas = document.createElement("canvas");
+  const cam = CAMS.find((c) => c.id === camId);
+  drawCam(cam, canvas);
+  const ctx = canvas.getContext("2d");
+  const stamp = new Date().toLocaleString();
+  ctx.fillStyle = "rgba(7,19,28,0.82)";
+  ctx.fillRect(8, canvas.height - 40, Math.min(canvas.width - 16, 420), 30);
+  ctx.fillStyle = "#f4efe4";
+  ctx.font = "16px Outfit, sans-serif";
+  ctx.fillText(`${cam.name} · ${stamp}`, 16, canvas.height - 18);
+  return canvas.toDataURL("image/png");
+}
+
+function downloadDataUrl(dataUrl, filename) {
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 function canAlert(st, kind, waitMs) {
@@ -358,6 +442,10 @@ async function loadModels() {
       numPoses: 2,
     });
     state.detectorReady = true;
+    CAMS.forEach((cam) => {
+      const st = camState(cam.id);
+      if (st.online) st.health = "ok";
+    });
   } catch (err) {
     state.detectorError = "Detector could not load. Live video still plays.";
     console.warn(err);
@@ -392,16 +480,26 @@ function detectCam(cam) {
   applyRules(cam, dets, lying);
 }
 
+function paintStatus(prefix, cam) {
+  const el = $(`st-${prefix}-${cam.id}`);
+  if (!el) return;
+  const label = feedLabel(cam);
+  el.textContent = label;
+  el.hidden = label !== "Buffering feed..." && label !== "Loading AI model..." && label !== "Feed offline";
+}
+
 function renderLanding() {
-  const wall = $("landWall");
-  if (!wall.dataset.ready) {
-    wall.innerHTML = CAMS.map((c) => `<figure><canvas id="land-${c.id}"></canvas><figcaption>${c.name}</figcaption></figure>`).join("");
-    wall.dataset.ready = "1";
-  }
-  CAMS.forEach((c) => drawCam(c, $(`land-${c.id}`)));
+  CAMS.forEach((c) => {
+    drawCam(c, $(`land-${c.id}`));
+    paintStatus("land", c);
+    const fig = $("landWall").querySelector(`[data-cam="${c.id}"]`);
+    if (fig) fig.classList.toggle("live", camState(c.id).online);
+  });
   const online = CAMS.filter((c) => camState(c.id).online).length;
-  $("landPill").textContent = `${online}/4 cameras live`;
-  $("landMeta").textContent = `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo school hours on" : "clock time"}`;
+  $("landPill").textContent = online ? `${online}/4 cameras live` : "Starting cameras";
+  $("landMeta").textContent = online === 4
+    ? `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo school hours on" : "clock time"}`
+    : "Showing first frames while feeds buffer…";
   $("landKpis").innerHTML = `
     <div class="kpi"><span>Gate in</span><b>${state.gate.in}</b></div>
     <div class="kpi"><span>Gate out</span><b>${state.gate.out}</b></div>
@@ -429,8 +527,7 @@ function renderDash() {
     <div class="stat"><span>Cameras live</span><b>${online}/4</b></div>`;
   $("healthList").innerHTML = CAMS.map((c) => {
     const st = camState(c.id);
-    const n = st.people;
-    return `<div class="health-row"><span>${c.name}</span><span class="${st.online ? "ok" : "bad"}">${st.online ? `${n} ${n === 1 ? "person" : "people"} · ${st.score.toFixed(2)}` : st.health}</span></div>`;
+    return `<div class="health-row"><span>${c.name}</span><span class="${st.online ? "ok" : "bad"}">${feedLabel(c)}${st.online && state.detectorReady ? ` · ${st.score.toFixed(2)}` : ""}</span></div>`;
   }).join("");
   const filterCam = $("filterCam");
   if (filterCam.options.length === 1) {
@@ -441,26 +538,20 @@ function renderDash() {
       filterCam.appendChild(opt);
     });
   }
-  if (!$("camGrid").dataset.ready) {
-    $("camGrid").innerHTML = CAMS.map((c) => `
-      <article class="cam" data-cam="${c.id}">
-        <canvas id="live-${c.id}"></canvas>
-        <div class="meta"><strong>${c.name}</strong><span class="cam-meta"></span></div>
-      </article>`).join("");
-    $("camGrid").dataset.ready = "1";
-    $("camGrid").querySelectorAll("canvas").forEach((cv) => {
-      cv.addEventListener("click", () => openFocus(cv.id.replace("live-", "")));
-    });
-  }
   CAMS.forEach((c) => {
     drawCam(c, $(`live-${c.id}`));
+    paintStatus("live", c);
     const card = $("camGrid").querySelector(`[data-cam="${c.id}"] .cam-meta`);
-    if (card) {
-      const n = camState(c.id).people;
-      card.textContent = camState(c.id).online ? `${n} ${n === 1 ? "person" : "people"}` : camState(c.id).health;
-    }
+    if (card) card.textContent = feedLabel(c);
+    const tile = $("camGrid").querySelector(`[data-cam="${c.id}"]`);
+    if (tile) tile.classList.toggle("live", camState(c.id).online);
   });
-  if (state.focus) drawCam(CAMS.find((c) => c.id === state.focus), $("focusCanvas"));
+  if (state.focus) {
+    const cam = CAMS.find((c) => c.id === state.focus);
+    drawCam(cam, $("focusCanvas"));
+    const st = camState(cam.id);
+    $("focusMeta").textContent = `${feedLabel(cam)} · count ${st.people} · ${ruleStatus(cam)}`;
+  }
 }
 
 function filteredAlerts() {
@@ -488,10 +579,19 @@ function renderAlerts() {
   $("overviewAlerts").innerHTML = state.alerts.slice(0, 4).map(alertCard).join("") || `<p class="hint">No alerts yet.</p>`;
 }
 
-function renderScore() {
+function scorePrecision() {
   const judged = state.alerts.filter((a) => a.feedback);
   const correct = judged.filter((a) => a.feedback === "correct").length;
-  const wrong = judged.filter((a) => a.feedback === "wrong").length;
+  return {
+    judged,
+    correct,
+    wrong: judged.filter((a) => a.feedback === "wrong").length,
+    precision: judged.length ? (correct / judged.length).toFixed(2) : "",
+  };
+}
+
+function renderScore() {
+  const { correct, wrong, precision } = scorePrecision();
   const kinds = {};
   state.alerts.forEach((a) => { kinds[a.kind] = (kinds[a.kind] || 0) + 1; });
   $("scoreBody").innerHTML = `
@@ -499,7 +599,7 @@ function renderScore() {
       <div class="stat"><span>Gate in</span><b>${state.gate.in}</b></div>
       <div class="stat"><span>Gate out</span><b>${state.gate.out}</b></div>
       <div class="stat"><span>Alerts</span><b>${state.alerts.length}</b></div>
-      <div class="stat"><span>Precision</span><b>${judged.length ? (correct / judged.length).toFixed(2) : "—"}</b></div>
+      <div class="stat"><span>Precision</span><b>${precision || "—"}</b></div>
     </div>
     <div class="split">
       <div class="panel"><h2>Class counts</h2><p>Class 1 · latest ${state.classNow}, peak ${state.classPeak}</p></div>
@@ -527,7 +627,7 @@ function answerAsk(q) {
     return rows.length ? `${rows.length} intrusion alert(s).` : "No after-hours intrusion alerts yet.";
   }
   if (/health|camera|offline/.test(text)) {
-    return "Camera health — " + CAMS.map((c) => `${c.name}: ${camState(c.id).health}`).join("; ");
+    return "Camera health — " + CAMS.map((c) => `${c.name}: ${feedLabel(c)}`).join("; ");
   }
   if (/class|strength|haziri/.test(text)) {
     return `Class strength — Class 1: ${state.classNow} now (peak ${state.classPeak})`;
@@ -557,9 +657,18 @@ function showTab(name) {
 }
 
 function openFocus(id) {
+  const cam = CAMS.find((c) => c.id === id);
+  if (!cam) return;
   state.focus = id;
-  $("focusName").textContent = CAMS.find((c) => c.id === id).name;
+  $("focusName").textContent = cam.name;
+  $("focusMeta").textContent = `${feedLabel(cam)} · count ${camState(id).people} · ${ruleStatus(cam)}`;
   $("focus").hidden = false;
+  drawCam(cam, $("focusCanvas"));
+}
+
+function closeFocus() {
+  $("focus").hidden = true;
+  state.focus = null;
 }
 
 function tick() {
@@ -568,7 +677,10 @@ function tick() {
     const st = camState(cam.id);
     if (video && video.readyState >= 2 && !video.paused) {
       st.online = true;
-      st.health = "ok";
+      st.health = state.detectorReady ? "ok" : (state.detectorError ? "ok" : "loading-ai");
+    } else if (video && video.readyState < 2 && st.health !== "offline") {
+      st.online = false;
+      st.health = "starting";
     }
   });
   if (detector && Date.now() - lastScan > 280) {
@@ -579,6 +691,25 @@ function tick() {
   if (state.view === "landing") renderLanding();
   else renderDash();
   requestAnimationFrame(tick);
+}
+
+function bindTiles() {
+  const openFrom = (el) => {
+    const id = el.dataset.cam;
+    if (!id) return;
+    if (state.view !== "dash") showView("live");
+    else if (state.tab !== "live") showTab("live");
+    openFocus(id);
+  };
+  document.querySelectorAll("#landWall [data-cam], #camGrid [data-cam]").forEach((tile) => {
+    tile.addEventListener("click", () => openFrom(tile));
+    tile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openFrom(tile);
+      }
+    });
+  });
 }
 
 function bind() {
@@ -599,15 +730,14 @@ function bind() {
   $("togOverlay").onchange = () => { state.overlay = $("togOverlay").checked; };
   $("togFast").onchange = () => { state.fastTimers = $("togFast").checked; };
   $("filterKind").onchange = $("filterCam").onchange = renderAlerts;
-  $("btnCloseFocus").onclick = () => { $("focus").hidden = true; state.focus = null; };
+  $("btnCloseFocus").onclick = closeFocus;
+  $("focus").addEventListener("click", (e) => { if (e.target === $("focus")) closeFocus(); });
   $("btnCloseClip").onclick = () => { $("clipModal").hidden = true; $("clipPlayer").pause(); };
   $("btnFull").onclick = () => $("focusCanvas").requestFullscreen?.();
   $("btnSnap").onclick = () => {
     if (!state.focus) return;
-    const a = document.createElement("a");
-    a.href = snapshotOf(state.focus);
-    a.download = `${state.focus}-snapshot.jpg`;
-    a.click();
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    downloadDataUrl(snapshotPng(state.focus), `${state.focus}-snapshot-${stamp}.png`);
     toast("Snapshot saved");
   };
   $("btnAsk").onclick = () => {
@@ -622,21 +752,20 @@ function bind() {
     $("btnAsk").click();
   };
   $("btnCsv").onclick = () => {
+    const { precision } = scorePrecision();
     const lines = [
-      "Premith School demo",
-      `Gate in,${state.gate.in}`,
-      `Gate out,${state.gate.out}`,
-      `Class now,${state.classNow}`,
-      `Class peak,${state.classPeak}`,
-      "",
-      "id,kind,camera,text,score,feedback,time",
-      ...state.alerts.map((a) => [a.id, a.kind, a.camera, `"${a.text}"`, a.score, a.feedback || "", a.time].join(",")),
+      "Gate in,Gate out,Class 1 latest,Class 1 peak,Alerts,Precision",
+      `${state.gate.in},${state.gate.out},${state.classNow},${state.classPeak},${state.alerts.length},${precision || "n/a"}`,
     ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "school-scorecard.csv";
+    document.body.appendChild(a);
     a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Scorecard CSV downloaded");
   };
   document.body.addEventListener("click", (e) => {
     const clip = e.target.closest("[data-clip]");
@@ -656,13 +785,23 @@ function bind() {
       toast(row.feedback === "correct" ? "Marked correct" : "Marked wrong");
     }
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.focus) closeFocus();
+  });
+  bindTiles();
+}
+
+function startBackground() {
+  ensureMedia();
+  loadModels();
 }
 
 load();
-ensureMedia();
+loadPosters();
 bind();
 const hash = (location.hash || "").replace("#", "");
 if (hash) showView(hash);
 else showView("landing");
-loadModels();
 requestAnimationFrame(tick);
+if (document.readyState === "complete") startBackground();
+else window.addEventListener("load", startBackground, { once: true });
