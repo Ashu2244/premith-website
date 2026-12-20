@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Premith School — Local CCTV AI for campuses</title>
+  <meta name="description" content="Premith School runs gate counts, class strength, teacher desk, corridor, and playground alerts on the school PC. Video stays on site." />
+  <link rel="canonical" href="https://premith.in/school/" />
+  <link rel="icon" type="image/svg+xml" href="../premith-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="school.css?v=2" />
+</head>
+<body>
+  <div id="toast" class="toast" hidden></div>
+
+  <section id="view-landing" class="landing">
+    <header class="topbar">
+      <a class="brand" href="../">
+        <img src="../premith-logo.svg" alt="Premith" />
+      </a>
+      <div class="top-actions">
+        <span id="landPill" class="pill">Starting cameras</span>
+        <button type="button" class="btn ghost" data-open="overview">Open dashboard</button>
+      </div>
+    </header>
+
+    <main class="hero">
+      <div>
+        <p class="eyebrow">Premith School · Edge-AI on the school PC</p>
+        <h1>See the school day without sending video away.</h1>
+        <p class="lead">Gate counts, class strength, teacher desk, corridor, and playground — analysed on site. Staff watch from any browser on the same Wi‑Fi.</p>
+        <div class="hero-cta">
+          <button type="button" class="btn primary" data-open="live">Open live dashboard</button>
+          <button type="button" class="btn ghost" data-open="alerts">Review alerts</button>
+        </div>
+        <p class="meta" id="landMeta">Loading real school scenes…</p>
+      </div>
+      <div class="wall" id="landWall"></div>
+    </main>
+
+    <section class="kpis" id="landKpis"></section>
+
+    <section class="cards">
+      <article>
+        <h2>Gate</h2>
+        <p>Line crossing counts people in and out through the school day.</p>
+      </article>
+      <article>
+        <h2>Classroom</h2>
+        <p>Closer Look finds seated students. Teacher desk alerts if the zone stays empty.</p>
+      </article>
+      <article>
+        <h2>Corridor & yard</h2>
+        <p>Loitering in school hours, after-hours entry, and pose-based fall alerts.</p>
+      </article>
+      <article>
+        <h2>Ask in Hindi or English</h2>
+        <p>“Aaj kitne students aaye?” or “any fall alerts today?” — answered from the local log.</p>
+      </article>
+    </section>
+
+    <section class="privacy">
+      <div>
+        <h2>Video stays here</h2>
+        <p>This page is a working browser demo of School Edition. Production detection, clips, and the SQLite log stay on the school PC. Nothing on this page uploads camera video.</p>
+      </div>
+      <button type="button" class="btn primary" data-open="overview">Enter control room</button>
+    </section>
+
+    <footer class="land-foot">
+      <a href="../">Premith Digital Innovation</a>
+      <span>08:00–15:00 default shift · Demo footage is real school scenes</span>
+    </footer>
+  </section>
+
+  <section id="view-dash" class="dash" hidden>
+    <aside class="rail">
+      <button type="button" class="brand brand-btn" data-open="landing">
+        <span class="mark"></span>
+        <div>
+          <strong>Premith School</strong>
+          <small>Control room</small>
+        </div>
+      </button>
+      <nav id="tabs">
+        <button type="button" data-tab="overview" class="on">Overview</button>
+        <button type="button" data-tab="live">Live wall</button>
+        <button type="button" data-tab="alerts">Alerts</button>
+        <button type="button" data-tab="score">Scorecard</button>
+        <button type="button" data-tab="ask">Ask AI</button>
+        <button type="button" data-tab="controls">Controls</button>
+      </nav>
+      <div class="rail-foot">
+        <span id="statusPill" class="pill">Starting</span>
+        <button type="button" class="linkish" data-open="landing">School page</button>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <header class="dash-top">
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <p id="siteLine">Demo Public School · video stays in this browser</p>
+        </div>
+        <div class="top-actions">
+          <span id="clock" class="pill"></span>
+          <button type="button" id="btnPause">Pause alerts</button>
+        </div>
+      </header>
+
+      <section id="tab-overview" class="tab">
+        <div class="stats" id="overviewStats"></div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h2>Camera health</h2></div>
+            <div id="healthList" class="health-list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Latest alerts</h2><button type="button" data-jump="alerts">See all</button></div>
+            <div id="overviewAlerts" class="mini-alerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-live" class="tab" hidden>
+        <div class="toolbar">
+          <button type="button" id="btnOverlay">Boxes on</button>
+          <button type="button" id="btnEnhance">Enhance on</button>
+          <span class="hint">Click a camera to focus. Snapshot saves a still in this browser.</span>
+        </div>
+        <div id="camGrid" class="grid"></div>
+      </section>
+
+      <section id="tab-alerts" class="tab" hidden>
+        <div class="toolbar">
+          <select id="filterKind">
+            <option value="">All kinds</option>
+            <option value="intrusion">Intrusion</option>
+            <option value="fall">Fall</option>
+            <option value="loitering">Loitering</option>
+            <option value="no_person">Teacher desk</option>
+            <option value="health">Health</option>
+          </select>
+          <select id="filterCam"><option value="">All cameras</option></select>
+        </div>
+        <div id="alertList" class="alerts"></div>
+      </section>
+
+      <section id="tab-score" class="tab" hidden>
+        <div class="toolbar">
+          <button type="button" id="btnCsv">Export CSV</button>
+        </div>
+        <div id="scoreBody" class="score"></div>
+      </section>
+
+      <section id="tab-ask" class="tab" hidden>
+        <div class="panel ask-panel">
+          <h2>Ask the local log</h2>
+          <p class="hint">English or Hindi/Hinglish. Answers come from this demo log, not from the cloud.</p>
+          <div class="ask-bar">
+            <input id="askInput" type="text" placeholder="aaj kitne students aaye? / any fall alerts today?" />
+            <button type="button" id="btnAsk">Ask</button>
+          </div>
+          <div class="chips" id="askChips">
+            <button type="button" data-q="aaj kitne students aaye?">Gate count</button>
+            <button type="button" data-q="class strength?">Class strength</button>
+            <button type="button" data-q="any fall alerts today?">Falls</button>
+            <button type="button" data-q="camera health">Camera health</button>
+          </div>
+          <p id="askOut" class="ask-out" hidden></p>
+        </div>
+      </section>
+
+      <section id="tab-controls" class="tab" hidden>
+        <div class="control-grid">
+          <article class="panel">
+            <h2>Detection</h2>
+            <label class="switch"><input id="togEnhance" type="checkbox" checked /> Enhance footage</label>
+            <label class="switch"><input id="togDemo" type="checkbox" checked /> Demo school hours (10:00)</label>
+            <label class="switch"><input id="togOverlay" type="checkbox" checked /> Draw boxes and zones</label>
+            <label class="switch"><input id="togFast" type="checkbox" checked /> Demo timers (faster alerts)</label>
+            <p class="hint">Demo hours lets class count, teacher desk, loitering, and fall run after 15:00. Demo timers shorten the 10 min / 120 s waits so this page can show those alerts.</p>
+          </article>
+          <article class="panel">
+            <h2>Alerts</h2>
+            <button type="button" id="btnPause2">Pause alerts</button>
+            <p class="hint">Paused alerts stay off until you resume. Live view keeps running.</p>
+          </article>
+          <article class="panel">
+            <h2>Confidence</h2>
+            <p>Person cutoff <b>0.35</b> on this browser demo. The school PC uses 0.45 full frame and 0.35 on Closer Look crops.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div id="focus" class="modal" hidden>
+    <div class="modal-card wide">
+      <div class="panel-head">
+        <h2 id="focusName">Camera</h2>
+        <div class="row">
+          <button type="button" id="btnSnap">Snapshot</button>
+          <button type="button" id="btnFull">Fullscreen</button>
+          <button type="button" id="btnCloseFocus">Close</button>
+        </div>
+      </div>
+      <canvas id="focusCanvas"></canvas>
+    </div>
+  </div>
+
+  <div id="clipModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2>Alert clip</h2>
+        <button type="button" id="btnCloseClip">Close</button>
+      </div>
+      <video id="clipPlayer" controls playsinline></video>
+    </div>
+  </div>
+
+  <div id="mediaBank" class="media-bank" aria-hidden="true"></div>
+  <script type="module" src="school.js?v=4"></script>
+</body>
+</html>
