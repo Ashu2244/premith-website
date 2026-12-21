@@ -5,7 +5,15 @@ const CAMS = [
   { id: "playground", name: "Playground", role: "playground", src: "footage/playground.mp4", poster: "footage/playground.jpg" },
 ];
 
-const STORE_KEY = "premith-school-demo-v1";
+const ZONES = {
+  gateLine: { y: 0.68, x1: 0.08, x2: 0.94 },
+  teacher: { x: 0.02, y: 0.10, w: 0.38, h: 0.86 },
+  students: { x: 0.40, y: 0.26, w: 0.58, h: 0.70 },
+  corridor: { x: 0.08, y: 0.30, w: 0.88, h: 0.66 },
+  playground: { x: 0.04, y: 0.22, w: 0.92, h: 0.74 },
+};
+
+const STORE_KEY = "premith-school-demo-v2";
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -33,6 +41,7 @@ let scanIndex = 0;
 let lastScan = 0;
 let mediaStarted = false;
 const posters = {};
+const cropCanvas = document.createElement("canvas");
 
 function toast(msg) {
   const el = $("toast");
@@ -73,6 +82,14 @@ function inShift(d = ruleNow()) {
   return m >= 8 * 60 && m < 15 * 60;
 }
 
+function teacherWait() {
+  return state.fastTimers ? 10000 : 10 * 60 * 1000;
+}
+
+function loiterWait() {
+  return state.fastTimers ? 12000 : 120000;
+}
+
 function camState(id) {
   if (!state.cams[id]) {
     state.cams[id] = {
@@ -85,10 +102,15 @@ function camState(id) {
       nextTrack: 1,
       teacherSeen: Date.now(),
       teacherAlerted: false,
+      teacherPresent: false,
       loiterSince: {},
+      zoneOccupiedSince: 0,
       lastAlert: {},
       lyingSince: 0,
       uprightAt: 0,
+      fallPose: false,
+      lastTime: 0,
+      seenAfterHoursAt: 0,
     };
   }
   return state.cams[id];
@@ -102,6 +124,33 @@ function iou(a, b) {
   const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
   const union = a.w * a.h + b.w * b.h - inter;
   return union ? inter / union : 0;
+}
+
+function inZone(d, zone, w, h) {
+  const cx = (d.x + d.w / 2) / w;
+  const cy = (d.y + d.h / 2) / h;
+  return cx >= zone.x && cx <= zone.x + zone.w && cy >= zone.y && cy <= zone.y + zone.h;
+}
+
+function overlapsZone(d, zone, w, h) {
+  const zx = zone.x * w;
+  const zy = zone.y * h;
+  const zw = zone.w * w;
+  const zh = zone.h * h;
+  const x1 = Math.max(d.x, zx);
+  const y1 = Math.max(d.y, zy);
+  const x2 = Math.min(d.x + d.w, zx + zw);
+  const y2 = Math.min(d.y + d.h, zy + zh);
+  return x2 - x1 > 8 && y2 - y1 > 8;
+}
+
+function nms(dets) {
+  const sorted = dets.slice().sort((a, b) => b.score - a.score);
+  const keep = [];
+  sorted.forEach((d) => {
+    if (keep.every((k) => iou(k, d) < 0.42)) keep.push(d);
+  });
+  return keep;
 }
 
 function loadPosters() {
@@ -124,18 +173,27 @@ function feedLabel(cam) {
   return `${n} ${n === 1 ? "person" : "people"}`;
 }
 
+function teacherBadge() {
+  const st = camState("class");
+  if (st.teacherPresent) return "Teacher: Present";
+  const wait = teacherWait();
+  const elapsed = Math.min(wait, Date.now() - st.teacherSeen);
+  return `Teacher desk empty (${Math.round(elapsed / 1000)}s / ${Math.round(wait / 1000)}s)`;
+}
+
 function ruleStatus(cam) {
   const st = camState(cam.id);
-  if (cam.role === "gate") return `Gate line · in ${state.gate.in} · out ${state.gate.out}`;
-  if (cam.role === "classroom") {
-    const emptyMs = Date.now() - st.teacherSeen;
-    return emptyMs > 1500 ? "Teacher desk empty" : "Teacher desk occupied";
-  }
+  if (cam.role === "gate") return `Gate Line · in ${state.gate.in} · out ${state.gate.out}${inShift() ? "" : " · after-hours armed"}`;
+  if (cam.role === "classroom") return `${teacherBadge()} · Class now ${state.classNow}`;
   if (cam.role === "corridor") {
-    const lingering = Object.values(st.loiterSince).some((t) => Date.now() - t >= (state.fastTimers ? 15000 : 120000));
-    return lingering ? "Loitering watch · lingering" : "Corridor watch · clear";
+    const limit = loiterWait();
+    const longest = st.zoneOccupiedSince ? Date.now() - st.zoneOccupiedSince : 0;
+    if (!inShift()) return "Corridor · after-hours armed";
+    if (longest >= limit) return "Loitering watch · lingering";
+    if (longest > 0) return `Corridor zone · ${Math.round(longest / 1000)}s / ${Math.round(limit / 1000)}s`;
+    return "Corridor watch · clear";
   }
-  if (st.lyingSince) return "Playground · possible fall posture";
+  if (st.fallPose || st.lyingSince) return "Playground · FALL posture";
   return "Playground · upright / clear";
 }
 
@@ -200,6 +258,15 @@ function drawSource(cam, ctx, w, h) {
   return false;
 }
 
+function drawLabel(ctx, text, x, y, color) {
+  ctx.font = "15px Outfit, sans-serif";
+  const width = Math.min(ctx.canvas.width - 16, ctx.measureText(text).width + 12);
+  ctx.fillStyle = "rgba(7,19,28,0.78)";
+  ctx.fillRect(x, y - 16, width, 20);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x + 6, y);
+}
+
 function drawCam(cam, canvas) {
   const video = $(`vid-${cam.id}`);
   const st = camState(cam.id);
@@ -223,17 +290,48 @@ function drawCam(cam, canvas) {
   ctx.lineWidth = 2;
   ctx.font = "16px Outfit, sans-serif";
   if (cam.role === "gate") {
+    const y = h * ZONES.gateLine.y;
     ctx.strokeStyle = "#e2b15a";
     ctx.beginPath();
-    ctx.moveTo(w * 0.1, h * 0.72);
-    ctx.lineTo(w * 0.9, h * 0.72);
+    ctx.moveTo(w * ZONES.gateLine.x1, y);
+    ctx.lineTo(w * ZONES.gateLine.x2, y);
     ctx.stroke();
+    drawLabel(ctx, "Gate Line", w * ZONES.gateLine.x1, y - 8, "#e2b15a");
   }
   if (cam.role === "classroom") {
+    const t = ZONES.teacher;
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = st.teacherPresent ? "#7ddea0" : "#ff8a7a";
+    ctx.strokeRect(w * t.x, h * t.y, w * t.w, h * t.h);
+    ctx.restore();
+    drawLabel(ctx, "Teacher Desk", w * t.x + 6, h * t.y + 20, st.teacherPresent ? "#7ddea0" : "#ff8a7a");
+    drawLabel(ctx, teacherBadge(), w * t.x + 6, h * t.y + 42, "#f4efe4");
+    const s = ZONES.students;
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "#3ecfb2";
+    ctx.strokeRect(w * s.x, h * s.y, w * s.w, h * s.h);
+    ctx.restore();
+    drawLabel(ctx, `Class now ${state.classNow}`, w * s.x + 6, h * s.y + 20, "#3ecfb2");
+  }
+  if (cam.role === "corridor") {
+    const z = ZONES.corridor;
+    ctx.save();
+    ctx.setLineDash([8, 6]);
     ctx.strokeStyle = "#e2b15a";
-    ctx.strokeRect(w * 0.3, h * 0.1, w * 0.34, h * 0.88);
-    ctx.fillStyle = "#e2b15a";
-    ctx.fillText("Teacher", w * 0.31, h * 0.1 + 18);
+    ctx.strokeRect(w * z.x, h * z.y, w * z.w, h * z.h);
+    ctx.restore();
+    drawLabel(ctx, "Corridor", w * z.x + 6, h * z.y + 20, "#e2b15a");
+  }
+  if (cam.role === "playground") {
+    const z = ZONES.playground;
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = st.fallPose ? "#ff8a7a" : "#e2b15a";
+    ctx.strokeRect(w * z.x, h * z.y, w * z.w, h * z.h);
+    ctx.restore();
+    drawLabel(ctx, st.fallPose ? "Playground · FALL" : "Playground", w * z.x + 6, h * z.y + 20, st.fallPose ? "#ff8a7a" : "#e2b15a");
   }
   st.dets.forEach((d) => {
     ctx.strokeStyle = "#3ecfb2";
@@ -302,6 +400,7 @@ function addAlert(kind, cam, text, score) {
   save();
   toast(`${kind} · ${cam.name}`);
   renderAlerts();
+  if (state.tab === "score") renderScore();
 }
 
 function updateTracks(st, dets) {
@@ -338,22 +437,30 @@ function updateTracks(st, dets) {
   st.tracks = st.tracks.filter((t) => Date.now() - t.seen < 2500);
 }
 
+function resetCamMotion(st) {
+  st.tracks = [];
+  st.loiterSince = {};
+}
+
 function applyRules(cam, dets, poseLying) {
   const st = camState(cam.id);
   const video = $(`vid-${cam.id}`);
   const h = video.videoHeight || 480;
   const w = video.videoWidth || 854;
+  if (video.currentTime + 0.4 < st.lastTime) resetCamMotion(st);
+  st.lastTime = video.currentTime;
   updateTracks(st, dets);
   st.dets = dets;
   st.people = dets.length;
   st.score = dets.reduce((m, d) => Math.max(m, d.score), 0);
+  st.fallPose = !!poseLying;
 
   if (cam.role === "gate") {
     dets.forEach((d) => {
       const track = st.tracks.find((t) => t.id === d.trackId);
       if (!track) return;
       const feet = d.y + d.h;
-      const line = h * 0.72;
+      const line = h * ZONES.gateLine.y;
       const side = feet >= line ? "near" : "far";
       if (track.side && track.side !== side) {
         if (side === "near") state.gate.in += 1;
@@ -362,24 +469,27 @@ function applyRules(cam, dets, poseLying) {
       track.side = side;
       track.prevFeet = feet;
     });
-    if (!inShift() && dets.length && canAlert(st, "intrusion", 20000)) {
-      addAlert("intrusion", cam, "Person seen on Main Gate after hours", st.score);
+    if (!inShift() && dets.length) {
+      if (!st.seenAfterHoursAt) st.seenAfterHoursAt = Date.now();
+      if (Date.now() - st.seenAfterHoursAt >= 1500 && canAlert(st, "intrusion", 8000)) {
+        addAlert("intrusion", cam, "Person seen on Main Gate after hours", st.score);
+      }
+    } else {
+      st.seenAfterHoursAt = 0;
     }
   }
 
   if (cam.role === "classroom") {
-    state.classNow = dets.length;
-    state.classPeak = Math.max(state.classPeak, dets.length);
-    const teacherBusy = dets.some((d) => {
-      const cx = (d.x + d.w / 2) / w;
-      const cy = (d.y + d.h / 2) / h;
-      return cx >= 0.3 && cx <= 0.64 && cy >= 0.1 && cy <= 0.98;
-    });
+    const students = dets.filter((d) => inZone(d, ZONES.students, w, h));
+    state.classNow = students.length;
+    state.classPeak = Math.max(state.classPeak, students.length);
+    const teacherBusy = dets.some((d) => overlapsZone(d, ZONES.teacher, w, h) && d.h > h * 0.28);
+    st.teacherPresent = teacherBusy;
     if (teacherBusy) {
       st.teacherSeen = Date.now();
       st.teacherAlerted = false;
     } else if (inShift()) {
-      const wait = state.fastTimers ? 20000 : 10 * 60 * 1000;
+      const wait = teacherWait();
       if (!st.teacherAlerted && Date.now() - st.teacherSeen >= wait && canAlert(st, "no_person", wait)) {
         st.teacherAlerted = true;
         addAlert("no_person", cam, "Teacher is not in Class 1", 0.7);
@@ -389,19 +499,24 @@ function applyRules(cam, dets, poseLying) {
 
   if (cam.role === "corridor") {
     const now = Date.now();
-    dets.forEach((d) => {
-      if (!st.loiterSince[d.trackId]) st.loiterSince[d.trackId] = now;
-    });
-    Object.keys(st.loiterSince).forEach((id) => {
-      if (!dets.some((d) => String(d.trackId) === String(id))) delete st.loiterSince[id];
-    });
-    const limit = state.fastTimers ? 15000 : 120000;
-    const lingering = Object.values(st.loiterSince).some((t) => now - t >= limit);
-    if (inShift() && lingering && canAlert(st, "loitering", 30000)) {
+    const inCorridor = dets.filter((d) => inZone(d, ZONES.corridor, w, h));
+    if (inCorridor.length) {
+      if (!st.zoneOccupiedSince) st.zoneOccupiedSince = now;
+    } else if (st.zoneOccupiedSince && now - st.zoneOccupiedSince > 1800) {
+      st.zoneOccupiedSince = 0;
+    }
+    const limit = loiterWait();
+    const lingering = st.zoneOccupiedSince && now - st.zoneOccupiedSince >= limit;
+    if (inShift() && lingering && canAlert(st, "loitering", 15000)) {
       addAlert("loitering", cam, "Loitering on Corridor", st.score);
     }
-    if (!inShift() && dets.length && canAlert(st, "intrusion", 20000)) {
-      addAlert("intrusion", cam, "Person seen on Corridor after hours", st.score);
+    if (!inShift() && dets.length) {
+      if (!st.seenAfterHoursAt) st.seenAfterHoursAt = Date.now();
+      if (Date.now() - st.seenAfterHoursAt >= 1500 && canAlert(st, "intrusion", 8000)) {
+        addAlert("intrusion", cam, "Person seen on Corridor after hours", st.score);
+      }
+    } else if (inShift()) {
+      st.seenAfterHoursAt = 0;
     }
   }
 
@@ -409,7 +524,7 @@ function applyRules(cam, dets, poseLying) {
     if (poseLying) {
       if (!st.lyingSince) st.lyingSince = Date.now();
       const sudden = st.uprightAt && Date.now() - st.uprightAt < 10000;
-      if (sudden && Date.now() - st.lyingSince > 2500 && canAlert(st, "fall", 30000)) {
+      if ((sudden || Date.now() - st.lyingSince > 1800) && Date.now() - st.lyingSince > 1200 && canAlert(st, "fall", 20000)) {
         addAlert("fall", cam, "Possible fall on Playground", 0.66);
       }
     } else {
@@ -430,7 +545,7 @@ async function loadModels() {
       baseOptions: {
         modelAssetPath: "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
       },
-      scoreThreshold: 0.35,
+      scoreThreshold: 0.32,
       categoryAllowlist: ["person"],
       runningMode: "IMAGE",
     });
@@ -448,24 +563,48 @@ async function loadModels() {
     });
   } catch (err) {
     state.detectorError = "Detector could not load. Live video still plays.";
-    console.warn(err);
   }
+}
+
+function boxesFrom(result, ox, oy, sx, sy) {
+  return (result.detections || []).map((d) => {
+    const box = d.boundingBox;
+    return {
+      x: ox + box.originX * sx,
+      y: oy + box.originY * sy,
+      w: box.width * sx,
+      h: box.height * sy,
+      score: d.categories?.[0]?.score || 0,
+    };
+  }).filter((d) => d.w * d.h > 280);
+}
+
+function detectCloserLook(video) {
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  const crops = [
+    { x: 0.00, y: 0.08, w: 0.42, h: 0.90 },
+    { x: 0.40, y: 0.22, w: 0.32, h: 0.72 },
+    { x: 0.66, y: 0.22, w: 0.32, h: 0.74 },
+  ];
+  const dets = boxesFrom(detector.detect(video), 0, 0, 1, 1);
+  crops.forEach((crop) => {
+    const cw = Math.max(32, Math.round(w * crop.w));
+    const ch = Math.max(32, Math.round(h * crop.h));
+    cropCanvas.width = cw;
+    cropCanvas.height = ch;
+    const ctx = cropCanvas.getContext("2d");
+    ctx.drawImage(video, w * crop.x, h * crop.y, w * crop.w, h * crop.h, 0, 0, cw, ch);
+    const mapped = boxesFrom(detector.detect(cropCanvas), w * crop.x, h * crop.y, (w * crop.w) / cw, (h * crop.h) / ch);
+    dets.push(...mapped);
+  });
+  return nms(dets);
 }
 
 function detectCam(cam) {
   const video = $(`vid-${cam.id}`);
   if (!detector || !video || video.readyState < 2) return;
-  const result = detector.detect(video);
-  const dets = (result.detections || []).map((d) => {
-    const box = d.boundingBox;
-    return {
-      x: box.originX,
-      y: box.originY,
-      w: box.width,
-      h: box.height,
-      score: d.categories?.[0]?.score || 0,
-    };
-  }).filter((d) => d.w * d.h > 400);
+  const dets = cam.role === "classroom" ? detectCloserLook(video) : boxesFrom(detector.detect(video), 0, 0, 1, 1);
   let lying = false;
   if (cam.role === "playground" && pose) {
     const poseResult = pose.detect(video);
@@ -474,7 +613,10 @@ function detectCam(cam) {
       const shoulder = (lm[11].y + lm[12].y) / 2;
       const hip = (lm[23].y + lm[24].y) / 2;
       const ankle = (lm[27].y + lm[28].y) / 2;
-      lying = Math.abs(ankle - shoulder) < 0.18 && Math.abs(hip - shoulder) < 0.12;
+      const wide = Math.abs(lm[11].x - lm[12].x) + Math.abs(lm[23].x - lm[24].x);
+      const box = dets[0];
+      const flatBox = box ? box.w > box.h * 1.05 : false;
+      lying = Math.abs(ankle - shoulder) < 0.14 && Math.abs(hip - shoulder) < 0.08 && wide > 0.10 && (flatBox || Math.abs(lm[11].x - lm[27].x) > 0.14);
     }
   }
   applyRules(cam, dets, lying);
@@ -498,7 +640,7 @@ function renderLanding() {
   const online = CAMS.filter((c) => camState(c.id).online).length;
   $("landPill").textContent = online ? `${online}/4 cameras live` : "Starting cameras";
   $("landMeta").textContent = online === 4
-    ? `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo school hours on" : "clock time"}`
+    ? `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo school hours on" : "after-hours armed"}`
     : "Showing first frames while feeds buffer…";
   $("landKpis").innerHTML = `
     <div class="kpi"><span>Gate in</span><b>${state.gate.in}</b></div>
@@ -509,14 +651,15 @@ function renderLanding() {
 
 function renderDash() {
   $("clock").textContent = new Date().toLocaleTimeString();
-  $("statusPill").textContent = state.paused ? "Alerts paused" : (state.detectorReady ? "Live" : "Loading AI");
-  $("siteLine").textContent = `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo hours 10:00" : "clock time"}`;
+  $("statusPill").textContent = state.paused ? "Alerts paused" : (state.detectorReady ? (state.demoHours ? "Live" : "After-hours") : "Loading AI");
+  $("siteLine").textContent = `Demo Public School · shift 08:00–15:00 · ${state.demoHours ? "demo hours 10:00" : "after-hours armed"}`;
   $("btnPause").textContent = state.paused ? "Resume alerts" : "Pause alerts";
   $("btnPause2").textContent = $("btnPause").textContent;
   $("btnOverlay").textContent = state.overlay ? "Boxes on" : "Boxes off";
   $("btnEnhance").textContent = state.enhance ? "Enhance on" : "Enhance off";
   $("togEnhance").checked = state.enhance;
   $("togDemo").checked = state.demoHours;
+  $("togAfterHours").checked = !state.demoHours;
   $("togOverlay").checked = state.overlay;
   $("togFast").checked = state.fastTimers;
   const online = CAMS.filter((c) => camState(c.id).online).length;
@@ -542,7 +685,7 @@ function renderDash() {
     drawCam(c, $(`live-${c.id}`));
     paintStatus("live", c);
     const card = $("camGrid").querySelector(`[data-cam="${c.id}"] .cam-meta`);
-    if (card) card.textContent = feedLabel(c);
+    if (card) card.textContent = `${feedLabel(c)} · ${ruleStatus(c)}`;
     const tile = $("camGrid").querySelector(`[data-cam="${c.id}"]`);
     if (tile) tile.classList.toggle("live", camState(c.id).online);
   });
@@ -671,6 +814,28 @@ function closeFocus() {
   state.focus = null;
 }
 
+function setAfterHours(on) {
+  state.demoHours = !on;
+  CAMS.forEach((cam) => {
+    const st = camState(cam.id);
+    st.lastAlert.intrusion = 0;
+    st.seenAfterHoursAt = 0;
+  });
+  toast(on ? "After-hours intrusion armed" : "Demo school hours on");
+}
+
+function triggerDemo(kind) {
+  if (kind === "teacher") {
+    addAlert("no_person", CAMS.find((c) => c.id === "class"), "Teacher is not in Class 1", 0.72);
+  } else if (kind === "fall") {
+    camState("playground").fallPose = true;
+    addAlert("fall", CAMS.find((c) => c.id === "playground"), "Possible fall on Playground", 0.68);
+  } else if (kind === "intrusion") {
+    setAfterHours(true);
+    addAlert("intrusion", CAMS.find((c) => c.id === "gate"), "Person seen on Main Gate after hours", 0.74);
+  }
+}
+
 function tick() {
   CAMS.forEach((cam) => {
     const video = $(`vid-${cam.id}`);
@@ -683,7 +848,7 @@ function tick() {
       st.health = "starting";
     }
   });
-  if (detector && Date.now() - lastScan > 280) {
+  if (detector && Date.now() - lastScan > 240) {
     detectCam(CAMS[scanIndex % CAMS.length]);
     scanIndex += 1;
     lastScan = Date.now();
@@ -726,7 +891,8 @@ function bind() {
   $("btnOverlay").onclick = () => { state.overlay = !state.overlay; };
   $("btnEnhance").onclick = () => { state.enhance = !state.enhance; };
   $("togEnhance").onchange = () => { state.enhance = $("togEnhance").checked; };
-  $("togDemo").onchange = () => { state.demoHours = $("togDemo").checked; };
+  $("togDemo").onchange = () => { setAfterHours(!$("togDemo").checked); };
+  $("togAfterHours").onchange = () => { setAfterHours($("togAfterHours").checked); };
   $("togOverlay").onchange = () => { state.overlay = $("togOverlay").checked; };
   $("togFast").onchange = () => { state.fastTimers = $("togFast").checked; };
   $("filterKind").onchange = $("filterCam").onchange = renderAlerts;
@@ -767,6 +933,9 @@ function bind() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast("Scorecard CSV downloaded");
   };
+  document.querySelectorAll("[data-demo]").forEach((btn) => {
+    btn.addEventListener("click", () => triggerDemo(btn.dataset.demo));
+  });
   document.body.addEventListener("click", (e) => {
     const clip = e.target.closest("[data-clip]");
     if (clip) {
@@ -782,6 +951,7 @@ function bind() {
       row.feedback = fb.dataset.ok === "1" ? "correct" : "wrong";
       save();
       renderAlerts();
+      renderScore();
       toast(row.feedback === "correct" ? "Marked correct" : "Marked wrong");
     }
   });

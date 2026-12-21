@@ -14,7 +14,7 @@
   <link rel="preload" as="font" href="fonts/outfit-latin.woff2" type="font/woff2" crossorigin />
   <link rel="preload" as="font" href="fonts/fraunces-latin.woff2" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=1" />
-  <link rel="stylesheet" href="school.css?v=6" />
+  <link rel="stylesheet" href="school.css?v=9" />
 </head>
 <body>
   <div id="toast" class="toast" hidden></div>
@@ -85,7 +85,7 @@
 
     <footer class="land-foot">
       <a href="../">Premith Digital Innovation</a>
-      <span>08:00–15:00 default shift · Demo footage is real school scenes</span>
+      <span>08:00–15:00 default shift · Demo footage is Indian school scenes</span>
     </footer>
   </section>
 
@@ -218,9 +218,10 @@
             <h2>Detection</h2>
             <label class="switch"><input id="togEnhance" type="checkbox" checked /> Enhance footage</label>
             <label class="switch"><input id="togDemo" type="checkbox" checked /> Demo school hours (10:00)</label>
+            <label class="switch"><input id="togAfterHours" type="checkbox" /> After-hours mode</label>
             <label class="switch"><input id="togOverlay" type="checkbox" checked /> Draw boxes and zones</label>
             <label class="switch"><input id="togFast" type="checkbox" checked /> Demo timers (faster alerts)</label>
-            <p class="hint">Demo hours lets class count, teacher desk, loitering, and fall run after 15:00. Demo timers shorten the 10 min / 120 s waits so this page can show those alerts.</p>
+            <p class="hint">Turn Demo school hours off, or turn After-hours mode on, to arm intrusion immediately. Demo timers shorten teacher-desk and loitering waits to about 10–12 seconds.</p>
           </article>
           <article class="panel">
             <h2>Alerts</h2>
@@ -228,8 +229,17 @@
             <p class="hint">Paused alerts stay off until you resume. Live view keeps running.</p>
           </article>
           <article class="panel">
+            <h2>Trigger demo event</h2>
+            <div class="demo-actions">
+              <button type="button" data-demo="teacher">Teacher absent</button>
+              <button type="button" data-demo="fall">Playground fall</button>
+              <button type="button" data-demo="intrusion">After-hours intrusion</button>
+            </div>
+            <p class="hint">Use these only if a clip does not show that action. Gate count, class count, and corridor loitering run from the live footage.</p>
+          </article>
+          <article class="panel">
             <h2>Confidence</h2>
-            <p>Person cutoff <b>0.35</b> on this browser demo. The school PC uses 0.45 full frame and 0.35 on Closer Look crops.</p>
+            <p>Person cutoff <b>0.32</b> on this browser demo. The school PC uses 0.45 full frame and 0.35 on Closer Look crops.</p>
           </article>
         </div>
       </section>
@@ -262,6 +272,6 @@
   </div>
 
   <div id="mediaBank" class="media-bank" aria-hidden="true"></div>
-  <script type="module" src="school.js?v=6"></script>
+  <script type="module" src="school.js?v=9"></script>
 </body>
 </html>
